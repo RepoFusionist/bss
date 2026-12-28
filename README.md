@@ -2,6 +2,13 @@
 
 [Atlas BSS](https://github.com/Chris12089/atlasbss) 的简体中文汉化版本，基于原项目 v1.3.0 构建，以单文件 `bss.lua` 分发。
 
+## 本分支修复
+
+基于 [Bss-bee/bss](https://github.com/Bss-bee/bss/tree/36019859ddf535a6f419240cfafd29cc71bddfa5)，于 2026-12-28 修复两处界面问题。
+
+- 记忆配对黑名单使用内置词库。不同配对模式的同名物品分别更新，缺失的列表按空表处理。
+- 只有移动端切换按钮可见时，启动最小化才会隐藏主窗口，防止旧配置导致两个入口同时消失。
+
 ## 文件
 
 | 文件 | 说明 |
@@ -14,7 +21,7 @@
 在支持 Luau 的执行环境中加载 `bss.lua` 运行：
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/Bss-bee/bss/main/bss.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/RepoFusionist/bss/main/bss.lua"))()
 ```
 
 - `;`：打开 / 关闭主界面（输入框聚焦时无效）

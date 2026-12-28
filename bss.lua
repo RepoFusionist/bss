@@ -3,6 +3,8 @@ Copyright (C) 2026 Chris12089
 SPDX-License-Identifier: AGPL-3.0-only
 Licensed strictly under GNU AGPL version 3 (no later version).
 Provided without warranty; see LICENSE.
+Modified 2026-12-28 by RepoFusionist: Memory Match UI and mobile startup fixes.
+Source: https://github.com/RepoFusionist/bss
 ]]
 local a={cache={}}do do local function b()
 
@@ -5892,6 +5894,7 @@ const j = a.W()
 const k = a.ah()
 const l = a.aq()
 const m = a.an()
+const I18n = a.ak()
 
 const n = {
 	Basic = "记忆配对",
@@ -5924,7 +5927,6 @@ const s = r.Box
 	const t = s.TextBox
 
 const u= {}
-	const v= {}
 	const w= {}
 
 for x, y in g do
@@ -5951,6 +5953,8 @@ const B = A.Box
 
 const C = `memorymatch_bl_{x}`
 		const D = d.Values[C]
+		-- 同名奖品可出现在不同配对游戏里，只刷新当前分组。
+		const updates = {}
 
 for E, F in y.Pool do
 			const G = F.Name
@@ -5959,9 +5963,7 @@ for E, F in y.Pool do
 
 const J = m(B, I18n.Option(G), H, I, function(J, K)
 				const L = d.Values[C]
-local _=type(L) == "table"
-
-const M = table.clone(L)
+				const M = if type(L) == "table" then table.clone(L) else {}
 				M[G] = if K then true else nil
 				d.Set(C, M)
 			end)
@@ -5988,12 +5990,12 @@ const P = J.TextButton.TextLabel
 			end
 
 u[J] = string.lower(F.Prize.Type) .. string.lower(x)
-			v[G] = d.GetUpdateEvent(H)
+			updates[G] = d.GetUpdateEvent(H)
 		end
 
 const E = d.Subscribe(C, function(E)
 			if type(E) == "table" then
-				for F, G in v do
+				for F, G in updates do
 					G(E[F] == true)
 				end
 			end
@@ -11884,9 +11886,8 @@ if not C and not n.Visible then
 		end
 	end
 
-if ad.Values.start_minimized == true then
-		n.Visible = false
-	end
+-- 只有存在可见的恢复按钮时才允许启动最小化，兼容旧配置。
+n.Visible = not (z.Visible and ad.Values.start_minimized == true)
 
 j.Destroying:Once(ad.Subscribe("window_scale", x))
 	j.Destroying:Once(ad.Subscribe("window_background", y))
