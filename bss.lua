@@ -7,8 +7,8 @@ Modified 2026-12-28 by RepoFusionist: Chinese UI and glossary, desktop/mobile UI
 Based on Chris12089/atlasbss 26d5db83ab654ea656c5052dda47d56ad00fe4bd and Bss-bee/bss 36019859.
 Source: https://github.com/RepoFusionist/bss
 Modified by RepoFusionist: localized game text, combat and respawn timer integration.
-Derived from Chris12089/atlasbss PRs #62 and #73 (KrulReirin, credit tempuragoddess)
-and #76 (nightlywave), AGPL-3.0-only.
+Derived from Chris12089/atlasbss PRs #62 and #73 (KrulReirin, credit tempuragoddess),
+#76 (nightlywave) and the boss subset of #46 (amer6767, 7c17265d), AGPL-3.0-only.
 ]]
 local a={cache={}}do do local function b()
 
@@ -8822,7 +8822,7 @@ ab.Folder("Boss 刷新计时", {
 	}, { Right = true, Enabled_D = true }),
 
 ab.Folder("首领", {
-		ab.Label"以下首领仅支持刷新计时",
+		ab.Label"突击小鸡仅支持刷新计时",
 		ab.Switch("等待幼年之爱", "baby_love", false),
 		ab.Switch("采集幼年之爱", "baby_love_farm", false, { Indent = true }),
 		ab.Switch("自动击杀隧道熊", "tunnel_bear", false),
@@ -8873,7 +8873,7 @@ ab.Folder("风之蜜蜂", {
 	}, { Right = true }),
 
 ab.Folder("椰子蟹", {
-		ab.Label"仅支持刷新计时",
+		ab.Label"需要至少 35 只蜜蜂",
 		ab.Switch("自动击杀椰子蟹", "crab", false),
 		ab.Switch("自动使用油", "crab_oil", false),
 	}),
@@ -8887,8 +8887,8 @@ ab.Folder("Mondo 小鸡", {
 	}),
 
 ab.Folder("树桩蜗牛", {
-		ab.Label"仅支持刷新计时",
-		ab.Switch("训练树桩蜗牛", "snail", false),
+		ab.Label"需要解锁树桩田",
+		ab.Switch("自动挑战树桩蜗牛", "snail", false),
 		ab.Switch("自动贝壳护符", "amulet_snail", false),
 		ab.Switch("自动保留旧护符", "amulet_snail_old", false),
 		ab.Button("配置护符", "amulet_snail_open"),
@@ -8972,7 +8972,7 @@ ab.Switch("完成圣诞任务", "quest_xmas", false, { ShowIf = { Id = ad } }),
 		ab.Switch("圣诞任务优先", "quest_xmas_prio", false, { ShowIf = { Id = ad } }),
 		ab.Switch("采集花粉", "quest_pollen", true),
 		ab.Switch("采集粘液", "quest_goo", true),
-		ab.Switch("击败怪物", "quest_mobs", true, { Tooltip = "自动完成任务开启后，会主动前往任务所需的普通怪所在田地。" }),
+		ab.Switch("击败怪物", "quest_mobs", true, { Tooltip = "开启自动完成任务后，即使未单独勾选，也会挑战任务所需的普通怪、甲虫王、隧道熊、椰子蟹和树桩蜗牛。" }),
 		ab.Switch("完成蚂蚁挑战相关任务", "quest_ants", false, { Tooltip = "使用“战斗 > 蚂蚁挑战”中的设置" }),
 		ab.Switch("采集愤怒代币", "quest_rage_tokens", true),
 		ab.Switch("击败砰砰蘑菇", "quest_puffs", true),
@@ -47146,12 +47146,9 @@ const ak = a.i()
 const b = ad.Mob
 const c= {}
 
-const d= {
-	["Coconut Crab (Lvl 12)"] = "CocoCrab",
-	["King Beetle (Lvl 7)"] = "KingBeetle",
-	["Stump Snail (Lvl 6)"] = "StumpSnail",
-	["Tunnel Bear (Lvl 9)"] = "TunnelBear",
-}
+const bossKey = a.boss_core().ModelKey
+local nextBossListener = 0
+const bossListeners = {}
 const e= {
 	Stick = ad.StickBug,
 	Snowbear = ad.Snowbear,
@@ -47195,17 +47192,29 @@ if ae.Task1 and ah.mondo then
 return
 	end
 
-const k = d[j]
+const k = bossKey(j)
 	if k then
 		const l = i:WaitForChild("Target", 2)
 		if not l or not l:IsA"ObjectValue"or not i.Parent or not ae.Active then
 			return
 		end
 
-if l.Value == ai then
-			c[i] = k
-			g(k, i)
+		if bossListeners[i] then return end
+		nextBossListener += 1
+		const id = "boss_target_" .. nextBossListener
+		bossListeners[i] = id
+		const function syncTarget()
+			if not ae.Active or not i.Parent or bossListeners[i] ~= id then return end
+			if l.Value == ai or (ae.Character and l.Value == ae.Character) then
+				c[i] = k
+				g(k, i)
+			elseif c[i] then
+				c[i] = nil
+				if ad[k] == i then g(k, nil) end
+			end
 		end
+		aj.Add(id, l.Changed:Connect(syncTarget))
+		syncTarget()
 
 return
 	end
@@ -47281,12 +47290,17 @@ if q and q.Name == ai.Name then
 end
 
 const function i(j)
+	const id = bossListeners[j]
+	if id then
+		aj.Disconnect(id)
+		bossListeners[j] = nil
+	end
 	const k = c[j]
 	const l = ad.Vicious
 
 if k then
 		c[j] = nil
-		g(k, nil)
+		if ad[k] == j then g(k, nil) end
 	elseif ad.Mondo == j then
 		ad.Mondo = nil
 		ah.avoidmondo = nil
@@ -53488,6 +53502,7 @@ a.bS()
 a.bT()
 a.bU()
 a.mondo()
+a.bosses()
 a.mobs()
 a.bW()
 a.bX()
@@ -54635,6 +54650,241 @@ function a.vicious()
     if not cached then
         cached = {value = create()}
         a.cache.vicious = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: boss_core
+do
+local function create()
+-- Atlas #46 (amer6767, 7c17265d), boss subset for the Chinese build.
+export type Boss = { Name: string, Key: string, Spawner: string, Config: string, Field: string? }
+export type CombatQuest = { read Type: string, read MonsterType: string? }
+
+const BOSSES: { Boss } = {
+	{ Name = "King Beetle", Key = "KingBeetle", Spawner = "King Beetle Cave", Config = "king_beetle" },
+	{ Name = "Tunnel Bear", Key = "TunnelBear", Spawner = "TunnelBear", Config = "tunnel_bear" },
+	{ Name = "Coconut Crab", Key = "CocoCrab", Spawner = "CoconutCrab", Config = "crab", Field = "Coconut Field" },
+	{ Name = "Stump Snail", Key = "StumpSnail", Spawner = "StumpSnail", Config = "snail", Field = "Stump Field" },
+}
+
+const function quest_mob(name: string, quests: { read CombatQuest }?): boolean
+	if not quests then
+		return false
+	end
+	for _, quest in quests do
+		if quest.Type == "Mob" and quest.MonsterType and quest.MonsterType ~= "" and name:lower():find(quest.MonsterType:lower(), 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+const function model_key(name: string): string?
+	const base = name:gsub(" %(Lvl %d+%)$", "")
+	for _, boss in BOSSES do
+		if boss.Name == base then return boss.Key end
+	end
+	return nil
+end
+
+return { Bosses = BOSSES, QuestMob = quest_mob, ModelKey = model_key }
+end
+function a.boss_core()
+    local cached = a.cache.boss_core
+    if not cached then
+        cached = {value = create()}
+        a.cache.boss_core = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: bosses
+do
+local function create()
+-- Atlas #46 (amer6767, 7c17265d), boss subset for the Chinese build.
+const Types = a.b()
+const Manager = a.g()
+const Config = a.h()
+const State = a.f()
+const Items = a.v().Items
+const Field = a.i()
+const Movement = a.bC()
+const Farm = a.bR().Farm
+const Combat = a.boss_core()
+const Quests = a.w()
+const Materials = a.aq()
+const Remotes = a.d()
+const readTimer = a.timers().Read
+const translate = a.zhCN().Option
+
+const attempts: { [string]: number? } = {}
+const RETRY_SECONDS = 60
+const SPAWN_WAIT = 5
+local waitingFor: string?
+local waitUntil = 0
+local nextCheck = 0
+
+const function alive(model: Model?): boolean
+	if not model or not model.Parent then
+		return false
+	end
+	const finished = model:FindFirstChild("Finished")
+	if finished and finished:IsA("BoolValue") and finished.Value then
+		return false
+	end
+	const humanoid = model:FindFirstChild("Humanoid")
+	return not (humanoid and humanoid:IsA("Humanoid") and humanoid.Health <= 0)
+end
+
+const function root(model: Model?): BasePart?
+	if not model or not alive(model) then
+		return nil
+	end
+	const part = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
+	return if part and part:IsA("BasePart") then part else nil
+end
+
+const function move(target: Vector3, name: string, range: number): boolean
+	const position = State.Root.Position
+	if math.abs(position.Y - target.Y) > 15 then
+		return Movement.Move(target, name)
+	end
+	const dx, dz = target.X - position.X, target.Z - position.Z
+	if dx * dx + dz * dz <= range * range then
+		return true
+	end
+	if dx * dx + dz * dz <= 50 * 50 then
+		State.Humanoid:Move(Vector3.new(dx, 0, dz).Unit, false)
+		return true
+	end
+	return Movement.Move(target, name)
+end
+
+const function fight(name: string, model: Model?, context: Types.Context, field: string?): boolean
+	const part = root(model)
+	if not part then
+		return false
+	end
+	const console = State.Console
+	if console then
+		console.Status(true, "正在挑战", translate(name))
+	end
+	if not move(part.Position, name, 15) then
+		return false
+	end
+	if context.Cancelled or not State.Active or not Config.State.autofarm or State.Humanoid.Health <= 0 or not alive(model) then
+		return false
+	end
+	const stingers = if Config.State.stingers then Config.State.stingers_wl[name] else nil
+	const saw = if Config.State.starsaw then Config.State.starsaw_wl[name] else nil
+	const oil = name == "Coconut Crab" and Config.State.crab_oil
+	if stingers or saw or oil then
+		Materials.Run(context, { Skip = true, Stingers = stingers, StarSaw = saw, Oil = oil })
+	end
+	if field and Field.Find(State.Root.Position) == field then
+		Field.Set(field, true)
+		Farm({ IgnoreAvoidMobs = true, IgnoreConvert = true, Origin = part.Position, Range = 40, XFlame = true } :: Types.Context)
+	end
+	return true
+end
+
+const function selected(boss, quests)
+	if boss.Name == "Coconut Crab" and (State.Bees or 0) < 35 then return false end
+	if boss.Field and not Field.FieldNames[boss.Field] then return false end
+	return Config.Values[boss.Config] or Combat.QuestMob(boss.Name, quests)
+end
+
+Manager.Add("combat", function(context)
+	const data = if Config.State.rbc_enabled then Remotes.Cache() else nil
+	const rbc = if data and data.RoboChallenges then data.RoboChallenges.ActiveChallenge else nil
+	if
+		Config.State.rbc_enabled
+		and rbc
+		and rbc.RoundState
+		and rbc.RoundState ~= "Complete"
+		and rbc.RoundState ~= "Lost"
+	then
+		return true
+	end
+	local quests
+	if Config.State.quest_enabled and Config.State.quest_mobs then
+		Quests.Refresh()
+		quests = Quests.State.Priority
+	end
+	-- Finish a fight already targeting this player before walking to another spawn.
+	for _, boss in Combat.Bosses do
+		const model = (Items :: any)[boss.Key] :: Model?
+		if alive(model) and selected(boss, quests) then
+			waitingFor = nil
+			attempts[boss.Spawner] = os.clock()
+			if fight(boss.Name, model, context, boss.Field) then
+				return false
+			end
+			if context.Cancelled or State.Humanoid.Health <= 0 then return false end
+		end
+	end
+	const now = os.clock()
+	if waitingFor then
+		for _, boss in Combat.Bosses do
+			if boss.Spawner == waitingFor and now < waitUntil and selected(boss, quests) and readTimer(waitingFor) ~= false then
+				return false
+			end
+		end
+		waitingFor = nil
+	end
+	if now < nextCheck then return true end
+	nextCheck = now + 1
+	const spawners = workspace:FindFirstChild("MonsterSpawners")
+	if not spawners then return true end
+	for _, boss in Combat.Bosses do
+		if not selected(boss, quests) then continue end
+		const last = attempts[boss.Spawner]
+		if last and now - last < RETRY_SECONDS then continue end
+		const spawner = spawners:FindFirstChild(boss.Spawner)
+		if not spawner or not spawner:IsA("BasePart") or readTimer(boss.Spawner) ~= true then continue end
+		attempts[boss.Spawner] = now
+		if State.Console then State.Console.Status(true, "正在前往", translate(boss.Name)) end
+		const arrived = Movement.Move(spawner.Position, boss.Name)
+		if context.Cancelled or not Config.State.autofarm or State.Humanoid.Health <= 0 then return false end
+		attempts[boss.Spawner] = os.clock()
+		if arrived then
+			-- Give the game's monster and Target instances time to appear.
+			waitingFor = boss.Spawner
+			waitUntil = os.clock() + SPAWN_WAIT
+			return false
+		end
+	end
+	return true
+end, nil, { "Passive" })
+
+const function refresh()
+	table.clear(attempts)
+	waitingFor = nil
+	nextCheck = 0
+	const enabled = Config.State.king_beetle
+		or Config.State.tunnel_bear
+		or Config.State.crab
+		or Config.State.snail
+		or (Config.State.quest_enabled and Config.State.quest_mobs)
+	Manager.Cancel("combat", enabled, State.Task1, "Cancelled", true)
+end
+
+refresh()
+for _, boss in Combat.Bosses do
+	Config.Subscribe(boss.Config, refresh)
+end
+Config.Subscribe("quest_enabled", refresh)
+Config.Subscribe("quest_mobs", refresh)
+return nil
+end
+function a.bosses()
+    local cached = a.cache.bosses
+    if not cached then
+        cached = {value = create()}
+        a.cache.bosses = cached
     end
     return cached.value
 end
