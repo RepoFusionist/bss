@@ -9,6 +9,7 @@ Source: https://github.com/RepoFusionist/bss
 Modified by RepoFusionist: localized game text, combat and respawn timer integration.
 Derived from Chris12089/atlasbss PRs #62 and #73 (KrulReirin, credit tempuragoddess),
 #76 (nightlywave) and the boss subset of #46 (amer6767, 7c17265d), AGPL-3.0-only.
+Memory Match response handling informed by Atlas #91 (teretery).
 ]]
 local a={cache={}}do do local function b()
 
@@ -1743,21 +1744,11 @@ end a.w=function()local c=a.cache.w if not c then c={c=b()}a.cache.w=c end retur
 const d = a.h().Values
 
 const e = a.f()
-const f = e.Context
-
-const g = a.a()
-const h = g.WaitWhile
 const i = game:GetService"ReplicatedStorage"
 const j = i.Gui.MemoryMatchGui.MemoryMatchGuiTile
 
 const k = a.d()
 const l = a.c()
-
-task.spawn(function()
-	const m = require(i.MemoryMatchManager)
-	setthreadidentity(2)
-	m.InitListeners()
-end)
 
 const m = {
 	Basic = "记忆配对",
@@ -1767,95 +1758,9 @@ const m = {
 	Winter = "冬季记忆配对",
 }
 
-const n = 3
-const o = 10
-
-const function p(q)
-local r = 0
-	for s in q do
-		r += 1
-	end
-	return r
-end
-
-const function q(r)
-const s = r.Grid.SlotArray
-	const t = r.MatchedTiles
-	const u = r.RevealedTiles
-
-const v = d[`memorymatch_bl_{r.GameType.Name}`]
-local _=type(v) == "table"
-
-const w = r.LastSelectedIndex
-	if w and not t[w] then
-		const x = u[w]
-
-if x and not v[x] then
-			for y, z in s do
-				if y ~= w and not t[y] and u[y] == x and z.Tile.Flipped then
-					return { z }
-				end
-			end
-		end
-	end
-
-for x, y in s do
-		if t[x] then
-			continue
-		end
-
-const z = u[x]
-		if not z or v[z] then
-			continue
-		end
-
-for A, B in s do
-			if x == A or t[A] then
-				continue
-			end
-
-const C = u[A]
-			if not C then
-				continue
-			end
-
-if z == C then
-				const D = (table.create(2) )
-
-if y.Tile.Flipped then
-					table.insert(D, y)
-				end
-
-if B.Tile.Flipped then
-					table.insert(D, B)
-				end
-
-if #D > 0 then
-					return D
-				end
-			end
-		end
-	end
-
-return nil
-end
-
-const function r(
-	s,
-	t
-)
-const u = s.Tile.Button
-	if not u:IsA"ImageButton"then
-		const v = e.Console
-v.Error"无效的格子按钮"
-return "error"
-	end
-
-const v = t.Grid
-	const w = t.Chances
-	const x = t.LastSelectedIndex
-	const y = t.RevealedTiles[s.Index]
-
+local function selectCard(slot)
+    const u = slot.Tile.Button
+    if not u:IsA("GuiButton") then return false end
 const z = getconnections(u.Activated)
 	for A, B in z do
 		const C = B.Function
@@ -1864,175 +1769,12 @@ const z = getconnections(u.Activated)
 		end
 	end
 
-const A = h(function()
-		return not f.Cancelled and not v.InputActive and not t.Finished and v.Alive
-	end, 4)
-
-if f.Cancelled then
-		return "cancelled"
-	end
-
-if
-		not A
-		or t.Chances == w
-			and t.LastSelectedIndex == x
-			and t.RevealedTiles[s.Index] == y
-			and not t.Finished
-			and v.Alive
-	then
-		return "stalled"
-	end
-
-task.wait(0.15)
-	return "ok"
+    return true
 end
-
-return function()
-const s = e.Console
-const t = (debug.getupvalue(k.MemoryMatchManager, 2) )
-const u = if t then t.Grid else nil
-
-if not t or not u then
-		s.Error"未找到进行中的记忆配对游戏"
-return false
-	end
-
-s.Status(true, `正在进行{m[t.GameType.Name]}，剩余 {t.Chances} 次机会`)
-
-const v = h(function()
-		return not f.Cancelled and not u.InputActive and not t.Finished and u.Alive
-	end, 4)
-
-if f.Cancelled or not v or t.Finished or not u.Alive then
-		if not f.Cancelled and not v then
-			s.Error"记忆配对等待输入超时"
-end
-		return false
-	end
-
-const w = t.NumTiles
-	const x = u.SlotArray
-	local y = 0
-
-local z = t.Chances
-	local A = p(t.MatchedTiles)
-	local B = p(t.RevealedTiles)
-	local C = os.clock()
-
-const function D()
-const E = t.Chances
-		const F = p(t.MatchedTiles)
-		const G = p(t.RevealedTiles)
-
-if E ~= z or F ~= A or G ~= B then
-			z, A, B = E, F, G
-			C = os.clock()
-			return false
-		end
-
-if os.clock() - C >= o then
-			s.Error"记忆配对没有进展"
-return true
-		end
-
-return false
-	end
-
-while not f.Cancelled and t.Chances > 0 and u.Alive and not t.Finished do
-		if D() then
-			return false
-		end
-
-s.Status(true, `正在进行{m[t.GameType.Name]}，剩余 {t.Chances} 次机会`)
-		const E = q(t)
-
-if E then
-			for F, G in E do
-				const H = r(G, t)
-
-if H == "cancelled" or H == "error" then
-					return false
-				end
-
-if D() then
-					return false
-				end
-
-if H == "stalled" then
-					y += 1
-					if y >= n then
-						s.Error"记忆配对卡住了"
-return false
-					end
-					break
-				end
-
-y = 0
-			end
-		else
-			const F = t.MatchedTiles
-			const G = t.RevealedTiles
-			const H = (table.create(w) )
-
-for I = 1, w do
-				if not F[I] and not G[I] then
-					table.insert(H, I)
-				end
-			end
-
-if #H == 0 then
-				for I = 1, w do
-					if not F[I] and x[I].Tile.Flipped then
-						table.insert(H, I)
-					end
-				end
-			end
-
-if #H == 0 then
-				break
-			end
-
-const I = H[math.random(#H)]
-			const J = r(x[I], t)
-
-if J == "cancelled" or J == "error" then
-				return false
-			end
-
-if D() then
-				return false
-			end
-
-if J == "stalled" then
-				y += 1
-				if y >= n then
-					s.Error"记忆配对卡住了"
-return false
-				end
-			else
-				y = 0
-			end
-		end
-	end
-
-if f.Cancelled then
-		return false
-	end
-
-const E = {}
-	const F = table.create(#t.MatchedTiles / 2)
-
-for G in t.MatchedTiles do
-		const H = t.RevealedTiles[G]
-		E[H] = true
-	end
-
-for G in E do
-		table.insert(F, G)
-	end
-
-s.Status(true, `{m[t.GameType.Name]}奖励：{table.concat(F, "、")}`)
-	return true
+local step = a.match_turns()
+return function(session, now)
+    const t = (debug.getupvalue(k.MemoryMatchManager, 2) )
+    return step(session, t, now, selectCard, d, e.Console, m)
 end
 end a.x=function()local c=a.cache.x if not c then c={c=b()}a.cache.x=c end return c.c end end do local function b()a.b()
 
@@ -2048,8 +1790,10 @@ const j = a.a()
 const k = j.RunService
 const l = j.LocalPlayer
 
-const m = a.x()
-const n = l.PlayerGui.ScreenGui.MinigameLayer
+const board = a.match_board()
+local function play(session, now)
+    return a.x()(session, now)
+end
 
 const o = l.PlayerGui.ScreenGui.NPC
 const p = o.OptionFrame
@@ -2060,7 +1804,7 @@ const r = l.PlayerGui.Camera.Controllers.NPC
 const s = 10
 const t = 15
 
-local u, v = 0, 0
+local u = 0
 
 const function w()
 const x = false
@@ -2157,50 +1901,7 @@ task.wait(0.25)
 		u = 0
 	end
 
-if n.Visible then
-		local y = false
-
-for z, A in n:GetChildren() do
-			if not A:IsA"ImageLabel"then
-				continue
-			end
-
-const B = A:FindFirstChild"GuiGrid"
-const C = A:FindFirstChild"ChancesFrame"
-const D = if C then C:FindFirstChild"CountLabel"else nil
-
-if
-				B
-				and D
-				and A.Position.Y.Scale ~= 1
-				and D:IsA"TextLabel"
-and D.Text ~= "0"
-			then
-				for E, F in B:GetChildren() do
-					if F:FindFirstChild"MemoryMatchGuiSlot"then
-						y = true
-
-if os.clock() >= v then
-							const G = m()
-
-if not G and not i.Cancelled then
-								v = os.clock() + t
-								break
-							end
-
-return false
-						end
-					end
-				end
-			end
-		end
-
-if not y then
-			v = 0
-		end
-	end
-
-return true
+return board.Handle(play, i)
 end)
 d.EnabledTasks.menus = true
 
@@ -8833,6 +8534,7 @@ ab.Folder("首领", {
 	}),
 
 ab.Folder("普通怪刷新", {
+		ab.Label("出战：检查中", "mob_hunt_status"),
 		ab.Label("瓢虫：读取中", "timer_mob_ladybug"),
 		ab.Label("犀牛甲虫：读取中", "timer_mob_beetle"),
 		ab.Label("蜘蛛：读取中", "timer_mob_spider"),
@@ -9341,6 +9043,7 @@ ab.Folder("发放器", {
 	}),
 
 ab.Folder("记忆配对", {
+		ab.Switch("自动翻牌", "memorymatch_autoplay", true, { Tooltip = "手动点牌后，本局由你操作。关闭此项可全程手动翻牌，不影响进入配对的开关。" }),
 		ab.Switch("自动记忆配对", "memorymatch_basic", false),
 		ab.Switch("自动超级记忆配对", "memorymatch_mega", false),
 		ab.Switch("自动夜间记忆配对", "memorymatch_night", false),
@@ -53854,12 +53557,11 @@ const Core = a.mobs_core()
 const Quests = a.w()
 const WantedMobs = Core.WantedMobs
 
-const CHECK_SECONDS = 3
+const CHECK_SECONDS = 1
 const FIGHT_MAX_SECONDS = 90
 const NO_SHOW_SECONDS = 10
 const RETRY_SECONDS = 180
 const DIED_SECONDS = 900
-const EMPTY_VISIT_SECONDS = 60
 const SPAWN_SECONDS = 5
 --hits land at 10 to 14 studs
 const DODGE_RADIUS = 18
@@ -53871,6 +53573,55 @@ const SETTINGS = { "ladybug", "beetle", "spider", "mantis", "scorpion", "werewol
 const settled = Core.Settled(SPAWN_SECONDS)
 const blocked_until: { [string]: number? } = {}
 local next_check = 0
+local wanted = {}
+local lastStatus
+local function status(text)
+	if text == lastStatus then return end
+	local update = Config.GetUpdateEvent("mob_hunt_status")
+	if update then update("出战：" .. text) lastStatus = text end
+end
+
+-- Readiness must advance while a long harvest action owns the task loop.
+-- Interrupt only ordinary field work. Leave conversions, combat and menus alone.
+a.timers().WatchMobs(function(snapshot)
+	if not StateConfig.autofarm then status("请开启自动采集") return end
+	if not Manager.EnabledTasks.mobs then status("未选择普通怪") return end
+	local main, sub = State.Task1, State.Task2
+	if main and main.Name == "mobs" then return end
+	local now = os.clock()
+	local first, selected, unlocked, known, spawning, retry = nil, false, false, false, false, nil
+	for id, info in Core.SPAWNERS do
+		if not StateConfig[info.Setting] and not wanted[info.Setting] then continue end
+		selected = true
+		if not Field.FieldNames[info.Field] then continue end
+		unlocked = true
+		local ready = snapshot[id]
+		if ready ~= nil then known = true end
+		local due = settled(id, ready == true, now)
+		if not ready then continue end
+		local remaining = (blocked_until[id] or 0) - now
+		if remaining > 0 then
+			retry = math.min(retry or remaining, remaining)
+		elseif due then
+			first = first or info.Field
+		else
+			spawning = true
+		end
+	end
+	if first then
+		status("已就绪，等待调度")
+		if main and (main.Name == "setfield" or main.Name == "quests" or main.Name == "follow")
+			and sub and sub.Name ~= "convert" and not Context.Loot and not Context.Cancelled then
+			next_check = 0
+			Manager.CancelTask1("mobs")
+		end
+	elseif not selected then status("没有需击败的普通怪")
+	elseif not unlocked then status("目标田地未解锁")
+	elseif spawning then status("等待怪物出现")
+	elseif retry then status("约 " .. math.ceil(retry) .. " 秒后重试")
+	elseif not known then status("刷新时间未知")
+	else status("等待刷新") end
+end)
 
 const function get_blocked(): { [string]: boolean? }
 	const now = os.clock()
@@ -53913,7 +53664,7 @@ Manager.Add("mobs", function(context)
 	end
 	next_check = os.clock() + CHECK_SECONDS
 
-	local wanted = {}
+	wanted = {}
 	if StateConfig.quest_enabled and StateConfig.quest_mobs then
 		Quests.Refresh()
 		wanted = WantedMobs(Quests.State.Priority :: any)
@@ -53938,6 +53689,7 @@ Manager.Add("mobs", function(context)
 
 	const console = assert(State.Console)
 	const field = target.Field
+	status("正在前往" .. a.zhCN().Option(field))
 	console.Status(nil, "正在清理怪物", a.zhCN().Option(field))
 	Field.Set(field)
 
@@ -53972,6 +53724,7 @@ Manager.Add("mobs", function(context)
 		elseif os.clock() - last_active > NO_SHOW_SECONDS then
 			break
 		end
+		if avoid then status("正在清理" .. a.zhCN().Option(field)) end
 
 		local circles
 		if avoid then
@@ -54000,19 +53753,19 @@ Manager.Add("mobs", function(context)
 	end
 
 	if killed > 0 then
+		status("收集掉落")
 		console.Log(a.zhCN().Option(field), "击败怪物数量", killed)
 		Loot(field, 12, 2)
-		next_check = 0
-	else
-		--nothing came: farm before trying the next field
-		next_check = os.clock() + EMPTY_VISIT_SECONDS
 	end
+	-- A failed spawn only blocks that spawner. Other fields remain eligible.
+	next_check = 0
 
 	return false
-end, nil, { "Passive" })
+end)
 
 const function refresh()
 	next_check = 0
+	wanted = {}
 
 	local enabled = StateConfig.quest_enabled and StateConfig.quest_mobs
 	for _, id in SETTINGS do
@@ -54915,7 +54668,11 @@ local function labelTime(spawners, id)
     if not label.Visible then return true, "已刷新" end
     local text = label.Text:gsub("<[^>]+>", ""):gsub("^[^:0-9]+:%s*", ""):match("^%s*(.-)%s*$")
     if text == "" or text == "..." or text == "?" then return nil end
-    if text:lower() == "ready" or text == "已刷新" then return true, "已刷新" end
+    if text:lower() == "ready" or text == "已刷新" or text:match("^0+$")
+        or text:match("^0+:0+$") or text:match("^0+:0+:0+$") or text:match("^0+%s*[sS]$") or text:match("^0+%s*秒$") then
+        return true, "已刷新"
+    end
+    if gui and gui:IsA("BillboardGui") and not gui.Enabled then return nil end
     if not text:find("%d") then return nil end
     return false, text
 end
@@ -54950,17 +54707,19 @@ local function update(id, value)
     local fn = config.GetUpdateEvent(id)
     if fn then fn(value) end
 end
+local onMobs
 local function refresh()
     for _, row in bosses do
         local _, text = read(row[2])
         update(row[3], row[1] .. "：" .. text)
     end
-    local groups = {}
+    local groups, snapshot = {}, {}
     for id, info in mobs do
         if a.i().FieldNames[info.Field] then
             local group = groups[info.Setting] or {count=0, ready=0, unknown=0}
             groups[info.Setting] = group
             local ready, text = read(id)
+            snapshot[id] = ready
             group.count += 1
             if ready == true then group.ready += 1
             elseif ready == nil then group.unknown += 1
@@ -54980,9 +54739,11 @@ local function refresh()
         end
         update("timer_mob_" .. key, name .. "：" .. label)
     end
+    if onMobs then onMobs(snapshot) end
 end
 return {
     Read = read,
+    WatchMobs = function(fn) onMobs = fn end,
     Start = function()
         a.B().Add("boss_timers", function()
             while a.f().Active do
@@ -55134,6 +54895,8 @@ local function eligible(node, gui)
     local parent, npc = node, false
     while parent and parent ~= gui do
         local name = parent.Name:lower()
+        -- The card grid handles input and animates its own labels.
+        if name=="guigrid" or name=="memorymatchguislot" or name=="memorymatchguitile" then return false end
         if name:find("chat",1,true) or name:find("leaderboard",1,true) or name:find("playerlist",1,true)
             or name:find("username",1,true) or name:find("displayname",1,true) or name:find("textboxinput",1,true)
             or name:find("trading",1,true) or name:find("trade",1,true) or name:find("search",1,true) then return false end
@@ -55447,6 +55210,265 @@ function a.game_text()
 end
 end
 
+-- Atlas module: match_board
+do
+local function create()
+-- One session per visible Memory Match board. Never change the game's input flags.
+local services, config = a.a(), a.h().Values
+local player = services.LocalPlayer
+local screen, current, restoreScreen
+
+local function findBoard()
+    local pg = player:FindFirstChildOfClass("PlayerGui")
+    local gui = pg and pg:FindFirstChild("ScreenGui")
+    local layer = gui and gui:FindFirstChild("MinigameLayer")
+    if not layer or not layer.Visible or (not gui.Enabled and not config.hide_bss_ui) then return end
+    for _, frame in layer:GetChildren() do
+        if not frame:IsA("GuiObject") or not frame.Visible then continue end
+        local grid = frame:FindFirstChild("GuiGrid")
+        if not grid or (grid:IsA("GuiObject") and not grid.Visible) then continue end
+        local chances = frame:FindFirstChild("ChancesFrame")
+        if not chances and not grid:FindFirstChild("MemoryMatchGuiSlot", true) then continue end
+        local counter = chances and chances:FindFirstChild("CountLabel")
+        if counter and counter:IsA("TextLabel") and counter.Text:match("^%s*0+%s*$") then continue end
+        -- A bottom-anchored panel may have Y.Scale == 1 even while on screen.
+        local p, size, viewport = frame.AbsolutePosition, frame.AbsoluteSize, gui.AbsoluteSize
+        if size.X > 0 and size.Y > 0 and viewport.X > 0 and viewport.Y > 0
+            and (p.X >= viewport.X or p.Y >= viewport.Y or p.X+size.X <= 0 or p.Y+size.Y <= 0) then continue end
+        return frame, grid, gui
+    end
+end
+
+local function restore()
+    if restoreScreen and screen.Parent then screen.Enabled = true end
+    restoreScreen = false
+end
+
+local function close()
+    if not current then return end
+    local previous = current
+    current = nil
+    for _, link in previous.links do link:Disconnect() end
+    restore()
+end
+
+local function update()
+    local frame, grid, gui = findBoard()
+    if current and current.frame == frame and current.grid == grid then
+        if current.done or (current.failed and not current.manual and os.clock() - current.failed >= 15) or not gui.Enabled then
+            restore()
+        elseif screen.Enabled then
+            restoreScreen = true
+            screen.Enabled = false
+        end
+        return
+    end
+    close()
+    if not frame then return end
+    local session = {frame=frame, grid=grid, links={}, started=os.clock(), manual=false}
+    current = session
+    -- Keep the previous visibility of the window, console, modals and mobile toggle.
+    if gui.Enabled and screen.Enabled then
+        restoreScreen = true
+        screen.Enabled = false
+    end
+    local function takeOver(input)
+        if current ~= session then return end
+        local kind = input.UserInputType
+        if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonA then
+            session.manual = true
+        end
+    end
+    local function watch(node)
+        if session.links[node] or not node:IsA("GuiObject") then return end
+        if node == grid or node:IsA("GuiButton") or node.Name == "MemoryMatchGuiSlot" then
+            session.links[node] = node.InputBegan:Connect(takeOver)
+        end
+    end
+    session.links.add = grid.DescendantAdded:Connect(watch)
+    session.links.remove = grid.DescendantRemoving:Connect(function(node)
+        local link = session.links[node]
+        if link then link:Disconnect() session.links[node]=nil end
+    end)
+    watch(grid)
+    for _, node in grid:GetDescendants() do watch(node) end
+end
+
+local function start(atlasScreen)
+    screen = atlasScreen
+    local listener = services.RunService.Heartbeat:Connect(update)
+    screen.Destroying:Once(function()
+        listener:Disconnect()
+        close()
+        screen = nil
+    end)
+    update()
+end
+
+local function handle(play, context)
+    local session = current
+    if not session then return true end
+    if session.done then return true end
+    if context.Cancelled or session.manual or config.memorymatch_autoplay == false then return false end
+    local now = os.clock()
+    if session.failed then return now - session.failed >= 15 end
+    if now - session.started < 0.35 or now < (session.pollAt or 0) then return false end
+    session.pollAt = now + 0.05
+    local ok, reason = pcall(play, session, now)
+    if current ~= session then return false end
+    if not ok or reason then
+        session.failed = os.clock()
+        local console = a.f().Console
+        if console then console.Warn("记忆配对已停止自动翻牌，可手动操作", if ok then reason else "牌盘暂时不可用") end
+    end
+    return false
+end
+
+return {Start=start, Handle=handle}
+end
+function a.match_board()
+    local cached = a.cache.match_board
+    if not cached then
+        cached = {value = create()}
+        a.cache.match_board = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: match_turns
+do
+local function create()
+-- One outstanding selection. As in Atlas #91, a pending reply blocks input
+-- even if the grid has already enabled its buttons again.
+local TIMEOUT = 10
+local SETTLE = 0.18
+
+local function count(t)
+    local n = 0
+    for _, value in t do if value then n += 1 end end
+    return n
+end
+
+local function choose(board, first, blacklist)
+    local slots = board.Grid.SlotArray
+    local matched, revealed = board.MatchedTiles, board.RevealedTiles
+    local seen, fresh, other = {}, {}, {}
+    local pair
+    local wanted = first and revealed[first]
+    if first and not wanted then return nil end
+    for index = 1, board.NumTiles do
+        if index == first or matched[index] then continue end
+        local slot = slots[index]
+        local tile = slot and slot.Tile
+        if not tile or not tile.Button or tile.Alive == false or slot.Alive == false then continue end
+        if tile.Flipped == false or tile.InputActive == false or not tile.Button.Visible then continue end
+        local reward = revealed[index]
+        if not reward then
+            table.insert(fresh, index)
+        else
+            if not blacklist[reward] then
+                if wanted == reward then return index end
+                if not first and seen[reward] then pair = seen[reward] end
+                seen[reward] = index
+            end
+            table.insert(other, index)
+        end
+    end
+    if pair then return pair end
+    if #fresh > 0 then return fresh[math.random(#fresh)] end
+    if #other > 0 then return other[math.random(#other)] end
+    return nil
+end
+
+local function step(session, board, now, selectCard, values, console, names)
+    if session.manual or session.done then return end
+    if board and board.Frame and board.Frame ~= session.frame
+        and not board.Frame:IsDescendantOf(session.frame) and not session.frame:IsDescendantOf(board.Frame) then
+        if now - session.started >= TIMEOUT then return "正在等待新牌盘" end
+        return
+    end
+    local grid = board and board.Grid
+    if not grid or not grid.Alive or not grid.SlotArray or not board.GameType
+        or not board.MatchedTiles or not board.RevealedTiles or not board.NumTiles or not board.Chances then
+        if now - session.started > TIMEOUT then return "未能读取牌盘" end
+        return
+    end
+    if session.game and session.game ~= board then return "牌盘已更换" end
+    session.game = board
+    local matched, revealed = board.MatchedTiles, board.RevealedTiles
+    local total, known = count(matched), count(revealed)
+    if board.Finished or board.Chances <= 0 or (board.NumTiles > 0 and total >= board.NumTiles) then
+        local rewards, seen = {}, {}
+        for index, yes in matched do
+            local reward = revealed[index]
+            if yes and reward and not seen[reward] then
+                seen[reward] = true
+                table.insert(rewards, a.zhCN().Option(reward))
+            end
+        end
+        session.done = true
+        if console and #rewards > 0 then console.Status(true, "记忆配对奖励", table.concat(rewards, "、")) end
+        return
+    end
+    -- The selected index alone can change on an ignored click (upstream #55).
+    if board.Chances ~= session.chances or total ~= session.matched or known ~= session.known then
+        session.chances, session.matched, session.known = board.Chances, total, known
+        session.progress = now
+        if console then console.Status(true, names[board.GameType.Name] or "记忆配对", "剩余机会", board.Chances) end
+    end
+    if now - session.progress >= TIMEOUT then return "牌盘长时间没有进展" end
+    if not grid.InputActive or board.WaitingForResponse then
+        session.readyAt = nil
+        return
+    end
+    if not session.readyAt then session.readyAt = now + SETTLE end
+    if now < session.readyAt then return end
+    local pending = session.pending
+    if pending then
+        local index = pending.index
+        if board.Chances ~= pending.chances or total ~= pending.matched then
+            session.first = nil
+        elseif not pending.second and revealed[index] then
+            local slot = grid.SlotArray[index]
+            local tile = slot and slot.Tile
+            if pending.known and (not tile or tile.Flipped ~= false) then return end
+            session.first = index
+        else
+            if now - pending.at >= 7 then return "上一张牌尚未确认" end
+            return
+        end
+        session.pending = nil
+        session.readyAt = now + SETTLE
+        return
+    end
+    local first = session.first
+    if not first then
+        local last = board.LastSelectedIndex
+        local slot = last and grid.SlotArray[last]
+        if slot and slot.Tile and not matched[last] and slot.Tile.Flipped == false then first = last end
+    end
+    local blacklist = values[`memorymatch_bl_{board.GameType.Name}`]
+    local index = choose(board, first, if type(blacklist) == "table" then blacklist else {})
+    if not index then return end
+    session.pending = {index=index, chances=board.Chances, matched=total, known=revealed[index],
+        second=first ~= nil, at=now}
+    session.readyAt = nil
+    if not selectCard(grid.SlotArray[index]) then return "卡牌按钮尚未就绪" end
+end
+
+return step
+end
+function a.match_turns()
+    local cached = a.cache.match_turns
+    if not cached then
+        cached = {value = create()}
+        a.cache.match_turns = cached
+    end
+    return cached.value
+end
+end
+
 while not game:IsLoaded() do
 	task.wait()
 end
@@ -55484,6 +55506,7 @@ const ag = a.bg()(af)
 ag:Load(ad)
 ac(ag)
 a.timers().Start()
+a.match_board().Start(ag.Screen)
 local translationOK,translationError=pcall(function() a.game_text().Start(ag.Screen) end)
 if not translationOK then warn("游戏翻译启动失败",translationError) end
 _G.loading = nil
