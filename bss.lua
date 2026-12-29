@@ -6,6 +6,9 @@ Provided without warranty; see LICENSE.
 Modified 2026-12-28 by RepoFusionist: Chinese UI and glossary, desktop/mobile UI fixes.
 Based on Chris12089/atlasbss 26d5db83ab654ea656c5052dda47d56ad00fe4bd and Bss-bee/bss 36019859.
 Source: https://github.com/RepoFusionist/bss
+Modified by RepoFusionist: localized game text, combat and respawn timer integration.
+Derived from Chris12089/atlasbss PRs #62 and #73 (KrulReirin, credit tempuragoddess)
+and #76 (nightlywave), AGPL-3.0-only.
 ]]
 local a={cache={}}do do local function b()
 
@@ -505,13 +508,19 @@ const I = e(
 		H
 	)
 
-if not I then
-		return false
-	end
-
-const J = x().MonsterTimes[H]
-	const K = workspace:GetServerTimeNow()
-	return type(J) ~= "number" or K - J > I
+if type(I) ~= "number" or I <= 0 then return false end
+    const data = x()
+    if not data or type(data.MonsterTimes) ~= "table" then return false end
+    local last = data.MonsterTimes[H]
+    const recent = a.v().Items.KillTime[H]
+    if type(recent) == "number" and (type(last) ~= "number" or recent > last) then last = recent end
+    if type(last) ~= "number" then
+        const spawners = workspace:FindFirstChild("MonsterSpawners")
+        if not spawners or not spawners:FindFirstChild(H) then return false end
+        return true, 0
+    end
+    const remaining = math.max(0, last + I - workspace:GetServerTimeNow())
+    return remaining == 0, remaining
 end
 
 const function H(
@@ -8776,6 +8785,7 @@ const ac = a.d()
 
 return ab.Tab("战斗", "rbxassetid://10734975692", {
 	ab.Folder("战斗", {
+		ab.Label"自动出战需要开启「采集 → 自动采集」",
 
 ab.Switch("自动使用毒刺", "stingers", false),
 		ab.Dropdown("毒刺白名单", "stingers_wl", {
@@ -8803,15 +8813,16 @@ ab.Switch("自动星锯", "starsaw", false),
 		}, nil, { Multiple = true, Indent = true, ShowIf = { Id = "starsaw" } }),
 	}, { Enabled = true }),
 
-ab.Folder("Boss 计时", {
-		ab.Label"突击小鸡：0?",
-		ab.Label"椰子蟹：0?",
-		ab.Label"隧道熊：0?",
-		ab.Label"甲虫王：0?",
-		ab.Label"树桩蜗牛：0?",
+ab.Folder("Boss 刷新计时", {
+		ab.Label("突击小鸡：读取中", "timer_commando"),
+		ab.Label("椰子蟹：读取中", "timer_crab"),
+		ab.Label("隧道熊：读取中", "timer_tunnel"),
+		ab.Label("甲虫王：读取中", "timer_beetle"),
+		ab.Label("树桩蜗牛：读取中", "timer_snail"),
 	}, { Right = true, Enabled_D = true }),
 
 ab.Folder("首领", {
+		ab.Label"以下首领仅支持刷新计时",
 		ab.Switch("等待幼年之爱", "baby_love", false),
 		ab.Switch("采集幼年之爱", "baby_love_farm", false, { Indent = true }),
 		ab.Switch("自动击杀隧道熊", "tunnel_bear", false),
@@ -8820,6 +8831,15 @@ ab.Folder("首领", {
 		ab.Switch("自动保留旧护符", "amulet_kb_old", false),
 		ab.Button("配置护符", "amulet_kb_open"),
 	}),
+
+ab.Folder("普通怪刷新", {
+		ab.Label("瓢虫：读取中", "timer_mob_ladybug"),
+		ab.Label("犀牛甲虫：读取中", "timer_mob_beetle"),
+		ab.Label("蜘蛛：读取中", "timer_mob_spider"),
+		ab.Label("螳螂：读取中", "timer_mob_mantis"),
+		ab.Label("蝎子：读取中", "timer_mob_scorpion"),
+		ab.Label("狼人：读取中", "timer_mob_werewolf"),
+	}, { Right = true, Enabled_D = true }),
 
 ab.Folder("怪物", {
 		ab.Switch("自动躲避怪物", "avoid_mobs", true),
@@ -8834,7 +8854,7 @@ ab.Folder("怪物", {
 
 ab.Folder("凶恶蜜蜂", {
 		ab.Switch("自动击杀凶恶蜜蜂", "vicious", false),
-		ab.Switch("仅每日奖励", "vicious_daily", false, { Indent = true }),
+		ab.Switch("仅每日奖励", "vicious_daily", false, { Indent = true, Tooltip = "根据本设备的击杀记录判断，每天北京时间 08:00 重置。" }),
 		ab.Switch("仅天赋凶恶蜜蜂", "vicious_gifted", false, { Indent = true }),
 		ab.Switch("若已天赋则忽略每日限制", "vicious_ignore", false, { Indent = true }),
 		ab.Slider("最小等级", "vicious_min", 1, 12, 1),
@@ -8853,6 +8873,7 @@ ab.Folder("风之蜜蜂", {
 	}, { Right = true }),
 
 ab.Folder("椰子蟹", {
+		ab.Label"仅支持刷新计时",
 		ab.Switch("自动击杀椰子蟹", "crab", false),
 		ab.Switch("自动使用油", "crab_oil", false),
 	}),
@@ -8860,12 +8881,13 @@ ab.Folder("椰子蟹", {
 ab.Folder("Mondo 小鸡", {
 		ab.Switch("自动击杀 Mondo 小鸡", "mondo", false),
 		ab.Switch("收集 Mondo 小鸡战利品", "mondo_loot", false),
-		ab.Slider("击杀 Mondo 小鸡的时间（分钟）", "mondo_time", 1, 15, 15),
-		ab.Switch("准备击杀 Mondo 小鸡", "mondo_prep", false),
+		ab.Slider("剩余几分钟时出战（从首次发现估算）", "mondo_time", 1, 15, 15),
+		ab.Switch("准备击杀 Mondo 小鸡（待实现）", "mondo_prep", false),
 		ab.Slider("刷新前时间（秒）", "mondo_prep_time", 1, 60, 20),
 	}),
 
 ab.Folder("树桩蜗牛", {
+		ab.Label"仅支持刷新计时",
 		ab.Switch("训练树桩蜗牛", "snail", false),
 		ab.Switch("自动贝壳护符", "amulet_snail", false),
 		ab.Switch("自动保留旧护符", "amulet_snail_old", false),
@@ -8950,7 +8972,7 @@ ab.Switch("完成圣诞任务", "quest_xmas", false, { ShowIf = { Id = ad } }),
 		ab.Switch("圣诞任务优先", "quest_xmas_prio", false, { ShowIf = { Id = ad } }),
 		ab.Switch("采集花粉", "quest_pollen", true),
 		ab.Switch("采集粘液", "quest_goo", true),
-		ab.Switch("击败怪物", "quest_mobs", true),
+		ab.Switch("击败怪物", "quest_mobs", true, { Tooltip = "自动完成任务开启后，会主动前往任务所需的普通怪所在田地。" }),
 		ab.Switch("完成蚂蚁挑战相关任务", "quest_ants", false, { Tooltip = "使用“战斗 > 蚂蚁挑战”中的设置" }),
 		ab.Switch("采集愤怒代币", "quest_rage_tokens", true),
 		ab.Switch("击败砰砰蘑菇", "quest_puffs", true),
@@ -9670,6 +9692,12 @@ ab.Folder("设置", {
 		}),
 		ab.Button("打开更新日志", "changelogs_open"),
 	}, { Enabled_D = true }),
+
+ab.Folder("游戏翻译", {
+        ab.Switch("翻译游戏英文", "bss_translate", true, { Tooltip = "读取游戏界面中的英文，优先使用词库和游戏自带的简体中文翻译。不会改写原文。" }),
+        ab.Switch("在线补译（MyMemory）", "bss_translate_online", true, { ShowIf = { Id = "bss_translate" }, Tooltip = "仅将未命中的可见游戏文案发送给 MyMemory 翻译。排除聊天与可编辑的输入框。关闭后只用词库和游戏译文。" }),
+        ab.Label("等待游戏界面", "bss_translate_status"),
+    }, { Enabled_D = true }),
 
 ab.Folder("用户界面", {
 		ab.Switch("滑块文本框", "slider_text_boxes", false),
@@ -46986,8 +47014,15 @@ return true
 			end
 		end
 
-C = true
-		y:Move(Vector3.new(G, 0, H).Unit, false)
+if ae.AvoidMobs then
+            for mob, radius in ae.AvoidMobs do
+                if mob.Parent and a.keep_away_core().LeadsInto(E, F, mob.Position, radius) then return false end
+            end
+        end
+        local pursuing = ae.AvoidMob
+        if pursuing and pursuing.Parent and a.keep_away_core().Closest(E, F, pursuing.Position) < 28 then return false end
+        C = true
+        y:Move(Vector3.new(G, 0, H).Unit, false)
 		const J = ag.PreRender:Wait()
 
 if os.clock() - A > 0.2 and (x.Position - B).Magnitude < 0.1 then
@@ -47285,85 +47320,7 @@ end
 
 return true
 end a.bE=function()local ab=a.cache.bE if not ab then ab={c=aa()}a.cache.bE=ab end return ab.c end end do local function aa()
-const ab = a.h().State
-const ac = a.v().Items
-const ad = a.e()
-
-const ae = a.f()
-const af = ae.Context
-
-const ag = a.g()
-const ah = ag.EnabledTasks
-const ai = ag.Cancel
-const aj = ag.CancelTask2
-
-const ak = ac.Avoid
-const b = ac.Guiding
-const c = ac.Fuzzbomb
-
-const d = os.clock
-const e = task.delay
-local f = d() - 10
-
-const function g(h)
-	if not h:IsA"BasePart"and not h:IsA"Folder"then
-		return
-	end
-
-const i = h.Name
-	if i == "WarningDisk" then
-		if h.Size.X == 10 then
-			ak[h.Position] = 8
-
-if ae.Status == "farm" then
-				const j = d()
-				if j - f > 1 then
-					f = j
-					af.Cancelled2 = true
-				end
-			end
-		end
-	elseif i == "Guiding Star" then
-		b[h] = {}
-		ai("guiding", ab.guiding, ae.Task1, "Cancelled", true)
-	elseif i == "DustBunnyInstance" and ab.fuzzbombs and h:IsA"BasePart"then
-		const j = h:WaitForChild("Plane", 2)
-
-if j and j:IsA"BasePart"and h.Parent and ae.Active then
-			c[h] = {
-				Plane = j,
-			}
-
-ah.fuzzbombs = true
-			aj"fuzzbombs"
-end
-	end
-end
-
-const function h(i)
-	if not i:IsA"BasePart"and not i:IsA"Folder"then
-		return
-	end
-
-const j = i.Name
-	if j == "WarningDisk" then
-		if i.Size.X == 10 then
-			const k = i.Position
-			e(2, function()
-				ak[k] = nil
-			end)
-		end
-	elseif j == "Guiding Star" then
-		b[i] = nil
-	elseif j == "DustBunnyInstance" then
-		c[i] = nil
-	end
-end
-
-const i = workspace.Particles
-ad.Add("particles1", i.ChildAdded:Connect(g))
-ad.Add("particles2", i.ChildRemoved:Connect(h))
-return true
+return a.particles()
 end a.bF=function()local ab=a.cache.bF if not ab then ab={c=aa()}a.cache.bF=ab end return ab.c end end do local function aa()
 const ab = a.f()
 const ac = a.d()
@@ -50427,57 +50384,7 @@ ac.IgnoreMask = true
 return ad
 end
 end a.b4=function()local ab=a.cache.b4 if not ab then ab={c=aa()}a.cache.b4=ab end return ab.c end end do local function aa()
-const ab = a.g()
-const ac = a.f()
-
-const ad = a.h().State
-const ae = a.v().Items
-
-const af = a.aq()
-.Run
-const ag = a.b4()
-
-local ah
-ab.Add("avoidmondo", function(ai)
-	if ac.FieldName ~= "Mountain Top Field" then
-		ah = nil
-		return true
-	end
-
-const aj = ae.Mondo
-	if not aj then
-		ab.EnabledTasks.avoidmondo = nil
-		ah = nil
-		return true
-	end
-
-if not ah or not ah.Parent then
-		const ak = aj:FindFirstChild"HumanoidRootPart"
-ah = if ak and ak:IsA"BasePart"then ak else nil
-	end
-
-if not ah then
-		return true
-	end
-
-const ak = if ad.stingers then ad.stingers_wl["Mondo Chick"] else nil
-	const b = if ad.starsaw then ad.starsaw_wl["Mondo Chick"] else nil
-
-if ak or b then
-		af(ai, {
-			Skip = true,
-			Stingers = ak,
-			StarSaw = b,
-		})
-	end
-
-const c = ag(ai)
-	c[ah] = 40
-
-ai.Range = nil
-	return true
-end, true, { "IgnoreField" })
-return nil
+return a.avoid_mondo()
 end a.b5=function()local ab=a.cache.b5 if not ab then ab={c=aa()}a.cache.b5=ab end return ab.c end end do local function aa()
 const ab = a.g()
 const ac = a.f()
@@ -50544,42 +50451,7 @@ aj.Range = nil
 end, true, { "IgnoreField" })
 return nil
 end a.b6=function()local ab=a.cache.b6 if not ab then ab={c=aa()}a.cache.b6=ab end return ab.c end end do local function aa()
-const ab = a.g()
-const ac = a.f()
-
-const ad = a.v().Items
-const ae = a.b4()
-
-ab.Add("avoidvicious", function(af)
-	const ag = ad.Vicious
-
-if not ag then
-		ab.EnabledTasks.avoidvicious = nil
-		return true
-	end
-
-if ag.Field ~= ac.FieldName then
-		return true
-	end
-
-const ah = ae(af)
-	for ai, aj in ad.Avoid do
-		ah[ai] = aj
-	end
-
-af.Origin = ag.Root.Position
-	af.Range = 30
-
-local ai = workspace.Particles.WTs:FindFirstChild"WaitingThorn"
-if ai and ai:IsA"BasePart"then
-		af.Loot = true
-		af.Origin = ai.Position + Vector3.new(0, 0, 5)
-		af.Range = 6
-	end
-
-return true
-end, true, { "IgnoreField" })
-return nil
+return a.avoid_vicious()
 end a.b7=function()local ab=a.cache.b7 if not ab then ab={c=aa()}a.cache.b7=ab end return ab.c end end do local function aa()a.b()
 
 const ac = a.g()
@@ -53610,9 +53482,13 @@ end a.cF=function()local ab=a.cache.cF if not ab then ab={c=aa()}a.cache.cF=ab e
 a.bO()
 a.bP()
 a.bQ()
-a.y()a.bS()
+a.y()
+a.vicious()
+a.bS()
 a.bT()
 a.bU()
+a.mondo()
+a.mobs()
 a.bW()
 a.bX()
 a.bZ()
@@ -53655,6 +53531,1672 @@ a.cF()
 return true
 end a.cG=function()local ab=a.cache.cG if not ab then ab={c=aa()}a.cache.cG=ab end return ab.c end end end
 
+-- Atlas module: keep_away_core
+do
+local function create()
+--where to go when mobs are too close, and when to give up on a walk that leads past one
+
+const STEP = 8
+const MARGIN = 4
+const PASS_RANGE = 20
+
+export type Point = { X: number, Z: number }
+
+--smallest distance between `mob` and the straight way from `from` to `to`
+const function Closest(from: Point, to: Point, mob: Point): number
+	const dx, dz = to.X - from.X, to.Z - from.Z
+	const mx, mz = mob.X - from.X, mob.Z - from.Z
+	const length_sq = dx * dx + dz * dz
+	const part = if length_sq > 0 then math.clamp((mx * dx + mz * dz) / length_sq, 0, 1) else 0
+	const x, z = mx - dx * part, mz - dz * part
+	return math.sqrt(x * x + z * z)
+end
+
+--the same for the nearest of several mobs
+const function Nearest(from: Point, to: Point, mobs: { Point }): number
+	local nearest = math.huge
+	for _, mob in mobs do
+		nearest = math.min(nearest, Closest(from, to, mob))
+	end
+	return nearest
+end
+
+--[[
+	The nearest point of the field that is `radius` away from every mob, on the way that stays furthest from them.
+	Without such a point: the furthest one.
+]]
+const function Escape(me: Point, mobs: { Point }, center: Point, size: Point, radius: number): Point
+	const half_x, half_z = math.max(size.X / 2 - MARGIN, 0), math.max(size.Z / 2 - MARGIN, 0)
+	local best: Point = { X = me.X, Z = me.Z }
+	local best_away, best_way, best_length = -1, -1, math.huge
+
+	for x = center.X - half_x, center.X + half_x, STEP do
+		for z = center.Z - half_z, center.Z + half_z, STEP do
+			const point = { X = x, Z = z }
+			const away = math.min(Nearest(point, point, mobs), radius)
+			--whole studs, so a slightly wider way does not cost a much longer walk
+			const way = math.floor(Nearest(me, point, mobs))
+			const length = Closest(me, me, point)
+
+			local better = away > best_away
+			if away == best_away then
+				better = way > best_way or way == best_way and length < best_length
+			end
+			if better then
+				best, best_away, best_way, best_length = point, away, way, length
+			end
+		end
+	end
+	return best
+end
+
+--a chosen way out stays good until a mob walks to its end or into the way
+const function Good(me: Point, goal: Point, mobs: { Point }, radius: number): boolean
+	return Nearest(goal, goal, mobs) >= radius
+		and Closest(me, me, goal) >= 2
+		and Nearest(me, goal, mobs) >= math.min(PASS_RANGE, radius / 2)
+end
+
+--true when the way comes within `range` of the mob; walking away from a mob that is already close is fine
+const function LeadsInto(me: Point, goal: Point, mob: Point, range: number): boolean
+	const way = Closest(me, goal, mob)
+	return way < range and way < Closest(me, me, mob) - 0.1
+end
+
+return { Closest = Closest, Nearest = Nearest, Escape = Escape, Good = Good, LeadsInto = LeadsInto }
+end
+function a.keep_away_core()
+    local cached = a.cache.keep_away_core
+    if not cached then
+        cached = {value = create()}
+        a.cache.keep_away_core = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: loot
+do
+local function create()
+const State = a.f()
+const StateConfig = a.h().State
+const Context = State.Context
+
+const Services = a.a()
+const RunService = Services.RunService
+const Player = Services.LocalPlayer
+
+const Items = a.v().Items
+const Field = a.i()
+const Farm = a.bR().Farm
+
+const LOOT_BUCKETS = { "Token", "BuffToken", "TreatToken", "PriorityToken", "PriorityTokenLoot", "TokenLink" }
+
+const function has_loot(field: string): boolean
+	const bucket = (Items.Field :: any)[field]
+	if bucket then
+		for _, name in LOOT_BUCKETS do
+			if bucket[name] and next(bucket[name]) ~= nil then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+--collects tokens in a field until none are left for `quiet` seconds; false when cancelled or dead
+return function(field: string, max_seconds: number, quiet: number): boolean
+	Field.Set(field)
+
+	const start = os.clock()
+	local last_seen = start
+
+	while os.clock() - start < max_seconds and RunService.Heartbeat:Wait() do
+		--Farm clears the context, so a cancel that came during the wait has to be seen first
+		if not State.Active or not StateConfig.autofarm or Context.Cancelled and State.Humanoid.Health > 0 then
+			return false
+		end
+
+		if State.Humanoid.Health == 0 then
+			Player.CharacterAdded:Wait()
+			task.wait(1)
+			return false
+		end
+
+		Farm({
+			Loot = true,
+			Loot2 = true,
+			IgnorePrio = true,
+			IgnoreFlower = true,
+			IgnoreConvert = true,
+			IgnoreSprinklers = true,
+			IgnoreMats = true,
+		})
+
+		--dying cancels too; the top of the loop waits for the respawn
+		if Context.Cancelled and State.Humanoid.Health > 0 then
+			return false
+		end
+
+		if has_loot(field) then
+			last_seen = os.clock()
+		elseif os.clock() - last_seen > quiet then
+			break
+		end
+	end
+	return true
+end
+end
+function a.loot()
+    local cached = a.cache.loot
+    if not cached then
+        cached = {value = create()}
+        a.cache.loot = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: mobs_core
+do
+local function create()
+--!strict
+-- Mob choice with no Roblox access.
+
+type Point = { X: number, Z: number }
+type MobTarget = { Field: string, Spawners: { string } }
+
+-- Spawner name in workspace.MonsterSpawners -> setting id and the field where the mob is fought.
+const SPAWNERS: { [string]: { Setting: string, Field: string } } = {
+	MushroomBush = { Setting = "ladybug", Field = "Mushroom Field" },
+	["Ladybug Bush"] = { Setting = "ladybug", Field = "Clover Field" },
+	["Ladybug Bush 2"] = { Setting = "ladybug", Field = "Strawberry Field" },
+	["Ladybug Bush 3"] = { Setting = "ladybug", Field = "Strawberry Field" },
+	["Rhino Bush"] = { Setting = "beetle", Field = "Clover Field" },
+	["Rhino Cave 1"] = { Setting = "beetle", Field = "Blue Flower Field" },
+	["Rhino Cave 2"] = { Setting = "beetle", Field = "Bamboo Field" },
+	["Rhino Cave 3"] = { Setting = "beetle", Field = "Bamboo Field" },
+	PineappleBeetle = { Setting = "beetle", Field = "Pineapple Patch" },
+	PineappleMantis1 = { Setting = "mantis", Field = "Pineapple Patch" },
+	ForestMantis1 = { Setting = "mantis", Field = "Pine Tree Forest" },
+	ForestMantis2 = { Setting = "mantis", Field = "Pine Tree Forest" },
+	["Spider Cave"] = { Setting = "spider", Field = "Spider Field" },
+	RoseBush = { Setting = "scorpion", Field = "Rose Field" },
+	RoseBush2 = { Setting = "scorpion", Field = "Rose Field" },
+	WerewolfCave = { Setting = "werewolf", Field = "Cactus Field" },
+}
+
+const MOBS: { [string]: string } = {
+	Ladybug = "ladybug",
+	["Rhino Beetle"] = "beetle",
+	Spider = "spider",
+	Mantis = "mantis",
+	Scorpion = "scorpion",
+	Werewolf = "werewolf",
+}
+
+-- Setting ids of the mobs that active quests still need.
+const function WantedMobs(priority: { { Type: string, MonsterType: string? } }): { [string]: boolean? }
+	const wanted = {}
+	for _, quest in priority do
+		if quest.Type == "Mob" and quest.MonsterType then
+			const id = MOBS[quest.MonsterType]
+			if id then
+				wanted[id] = true
+			end
+		end
+	end
+	return wanted
+end
+
+-- Nearest field with something to kill, with every ready mob of that field in one visit.
+-- `wanted` holds setting ids that quests ask for on top of the player's own switches.
+const function Next(
+	values: { [string]: any },
+	wanted: { [string]: boolean? },
+	is_ready: (string) -> boolean,
+	blocked: { [string]: boolean? },
+	from: Point,
+	field_position: (string) -> Point?
+): MobTarget?
+	const by_field: { [string]: { string } } = {}
+	for spawner, data in SPAWNERS do
+		if (values[data.Setting] == true or wanted[data.Setting]) and not blocked[spawner] and is_ready(spawner) then
+			const list = by_field[data.Field] or {}
+			by_field[data.Field] = list
+			table.insert(list, spawner)
+		end
+	end
+
+	local best: MobTarget?
+	local best_distance = math.huge
+	for field, spawners in by_field do
+		const pos = field_position(field)
+		if pos then
+			const dx, dz = pos.X - from.X, pos.Z - from.Z
+			const distance = dx * dx + dz * dz
+			if distance < best_distance then
+				table.sort(spawners)
+				best_distance = distance
+				best = { Field = field, Spawners = spawners }
+			end
+		end
+	end
+	return best
+end
+
+--- A mob needs a moment to appear after its timer ends: ready counts only after `seconds` in a row.
+const function Settled(seconds: number): (name: string, ready: boolean, now: number) -> boolean
+	const since: { [string]: number? } = {}
+	return function(name, ready, now)
+		if not ready then
+			since[name] = nil
+			return false
+		end
+		const first = since[name] or now
+		since[name] = first
+		return now - first >= seconds
+	end
+end
+
+return {
+	Settled = Settled,
+	SPAWNERS = SPAWNERS,
+	Next = Next,
+	WantedMobs = WantedMobs,
+}
+end
+function a.mobs_core()
+    local cached = a.cache.mobs_core
+    if not cached then
+        cached = {value = create()}
+        a.cache.mobs_core = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: mobs
+do
+local function create()
+const Manager = a.g()
+const Config = a.h()
+const StateConfig = Config.State
+
+const State = a.f()
+const Context = State.Context
+
+const Services = a.a()
+const RunService = Services.RunService
+const Player = Services.LocalPlayer
+
+const readTimer = a.timers().Read
+const Items = a.v().Items
+const Field = a.i()
+const Farm = a.bR().Farm
+const Loot = a.loot()
+const Core = a.mobs_core()
+const Quests = a.w()
+const WantedMobs = Core.WantedMobs
+
+const CHECK_SECONDS = 3
+const FIGHT_MAX_SECONDS = 90
+const NO_SHOW_SECONDS = 10
+const RETRY_SECONDS = 180
+const DIED_SECONDS = 900
+const EMPTY_VISIT_SECONDS = 60
+const SPAWN_SECONDS = 5
+--hits land at 10 to 14 studs
+const DODGE_RADIUS = 18
+const PASS_RANGE = 15
+const MOB_RANGE = 90
+
+const SETTINGS = { "ladybug", "beetle", "spider", "mantis", "scorpion", "werewolf" }
+
+const settled = Core.Settled(SPAWN_SECONDS)
+const blocked_until: { [string]: number? } = {}
+local next_check = 0
+
+const function get_blocked(): { [string]: boolean? }
+	const now = os.clock()
+	const blocked = {}
+	for spawner, stamp in blocked_until do
+		blocked[spawner] = if stamp and stamp > now then true else nil
+	end
+	return blocked
+end
+
+--mobs near the player that are after them, with the distance a walk keeps from them
+const function chasing(): { [BasePart]: number }?
+	const pos = State.Root.Position
+	local avoid
+	for mob in Items.Mob do
+		const target = mob:FindFirstChild("Target")
+		const root = mob:FindFirstChild("HumanoidRootPart")
+		const humanoid = mob:FindFirstChildOfClass("Humanoid")
+		if
+			target
+			and target:IsA("ObjectValue")
+			and root
+			and root:IsA("BasePart")
+			and target.Value
+			and target.Value.Name == Player.Name
+			--a dead mob stays for a moment
+			and not (humanoid and humanoid.Health <= 0)
+			and (root.Position - pos).Magnitude < MOB_RANGE
+		then
+			avoid = avoid or {}
+			avoid[root] = PASS_RANGE
+		end
+	end
+	return avoid
+end
+
+Manager.Add("mobs", function(context)
+	if os.clock() < next_check then
+		return true
+	end
+	next_check = os.clock() + CHECK_SECONDS
+
+	local wanted = {}
+	if StateConfig.quest_enabled and StateConfig.quest_mobs then
+		Quests.Refresh()
+		wanted = WantedMobs(Quests.State.Priority :: any)
+	end
+
+	const target = Core.Next(
+		StateConfig :: any,
+		wanted,
+		function(spawner: string)
+			return settled(spawner, readTimer(spawner) == true, os.clock())
+		end,
+		get_blocked(),
+		State.Root.Position,
+		function(field: string)
+			const zone = if Field.FieldNames[field] then workspace.FlowerZones:FindFirstChild(field) else nil
+			return if zone and zone:IsA("BasePart") then zone.Position else nil
+		end
+	)
+	if not target then
+		return true
+	end
+
+	const console = assert(State.Console)
+	const field = target.Field
+	console.Status(nil, "正在清理怪物", a.zhCN().Option(field))
+	Field.Set(field)
+
+	const start = os.clock()
+	local last_active = start
+	local killed = 0
+	const left = table.clone(target.Spawners)
+
+	const function died(): boolean
+		if State.Humanoid.Health > 0 then
+			return false
+		end
+		--too strong for now, so farm for a while instead of walking straight back
+		console.Warn("战斗中阵亡，暂停前往该田地", a.zhCN().Option(field))
+		for _, spawner in left do
+			blocked_until[spawner] = os.clock() + DIED_SECONDS
+		end
+		Player.CharacterAdded:Wait()
+		task.wait(1)
+		return true
+	end
+
+	while #left > 0 and os.clock() - start < FIGHT_MAX_SECONDS and RunService.Heartbeat:Wait() do
+		--Farm clears the context, so a cancel that came during the wait has to be seen first
+		if died() or Context.Cancelled or not State.Active or not StateConfig.autofarm then
+			return false
+		end
+
+		const avoid = chasing()
+		if avoid or Field.Find(State.Root.Position) ~= field then
+			last_active = os.clock()
+		elseif os.clock() - last_active > NO_SHOW_SECONDS then
+			break
+		end
+
+		local circles
+		if avoid then
+			circles = {}
+			for root in avoid do
+				circles[root] = DODGE_RADIUS
+			end
+		end
+		--no backing off: the bees kill a mob faster when we stay around
+		Farm({ IgnoreConvert = true, IgnoreSprinklers = true, IgnoreMats = true, Avoid = circles, AvoidMobs = avoid })
+		--dying cancels too, so look at that first
+		if died() or Context.Cancelled then
+			return false
+		end
+
+		for i = #left, 1, -1 do
+			if readTimer(left[i]) == false then
+				table.remove(left, i)
+				killed += 1
+			end
+		end
+	end
+
+	for _, spawner in left do
+		blocked_until[spawner] = os.clock() + RETRY_SECONDS
+	end
+
+	if killed > 0 then
+		console.Log(a.zhCN().Option(field), "击败怪物数量", killed)
+		Loot(field, 12, 2)
+		next_check = 0
+	else
+		--nothing came: farm before trying the next field
+		next_check = os.clock() + EMPTY_VISIT_SECONDS
+	end
+
+	return false
+end, nil, { "Passive" })
+
+const function refresh()
+	next_check = 0
+
+	local enabled = StateConfig.quest_enabled and StateConfig.quest_mobs
+	for _, id in SETTINGS do
+		enabled = enabled or (StateConfig :: any)[id] == true
+	end
+	Manager.Cancel("mobs", enabled, State.Task1, "Cancelled", true)
+end
+
+refresh()
+for _, id in SETTINGS do
+	Config.Subscribe(id, refresh)
+end
+--a setting has one OnChange callback, and other quest tasks need this one too
+Config.Subscribe("quest_enabled", refresh)
+Config.Subscribe("quest_mobs", refresh)
+
+return nil
+end
+function a.mobs()
+    local cached = a.cache.mobs
+    if not cached then
+        cached = {value = create()}
+        a.cache.mobs = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: keep_away
+do
+local function create()
+const State = a.f()
+const Context = State.Context
+const RunService = a.a().RunService
+const Core = a.keep_away_core()
+
+const MAX_SECONDS = 3
+--a bit more than the radius, so it does not start again right away
+const EXTRA = 3
+--the way out is chosen for where the mob will be in this many seconds
+const LOOK_AHEAD = 0.7
+
+--walks away from a mob until it is `radius` away; false when it had to move
+return function(mob: BasePart, radius: number): boolean
+	const field_pos, field_size = State.FieldPosition, State.FieldSize
+	const root = State.Root
+	if not field_pos or not field_size or Core.Closest(root.Position, root.Position, mob.Position) >= radius then
+		return true
+	end
+
+	const start = os.clock()
+	local moved = false
+	local goal: Core.Point?
+
+	while mob.Parent and os.clock() - start < MAX_SECONDS and State.Humanoid.Health > 0 and not Context.Cancelled do
+		const me = root.Position
+		if Core.Closest(me, me, mob.Position) >= radius + EXTRA then
+			break
+		end
+
+		--changing the goal every frame would keep a slow character on the spot
+		const seen = mob.Position + mob.AssemblyLinearVelocity * LOOK_AHEAD
+		local target = goal
+		if not target or not Core.Good(me, target, { seen }, radius) then
+			target = Core.Escape(me, { seen }, field_pos, field_size, radius + EXTRA)
+			goal = target
+		end
+
+		const direction = Vector3.new(target.X - me.X, 0, target.Z - me.Z)
+		if direction.Magnitude < 2 then
+			break
+		end
+		moved = true
+		State.Humanoid:Move(direction.Unit, false)
+		RunService.PreRender:Wait()
+	end
+	return not moved
+end
+end
+function a.keep_away()
+    local cached = a.cache.keep_away
+    if not cached then
+        cached = {value = create()}
+        a.cache.keep_away = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: avoid_mondo
+do
+local function create()
+const Manager = a.g()
+const State = a.f()
+
+const StateConfig = a.h().State
+const Items = a.v().Items
+
+const Materials = a.aq().Run
+const AvoidContext = a.b4()
+const KeepAway = a.keep_away()
+
+const RADIUS = 40
+
+local mondo_body: BasePart?
+
+Manager.Add("avoidmondo", function(context)
+	if State.FieldName ~= "Mountain Top Field" then
+		mondo_body = nil
+		return true
+	end
+
+	const mondo = Items.Mondo
+	if not mondo then
+		Manager.EnabledTasks.avoidmondo = nil
+		mondo_body = nil
+		return true
+	end
+
+	if not mondo_body or not mondo_body.Parent then
+		const body = mondo:FindFirstChild("HumanoidRootPart")
+		mondo_body = if body and body:IsA("BasePart") then body else nil
+	end
+
+	if not mondo_body then
+		return true
+	end
+
+	const Stingers = if StateConfig.stingers then StateConfig.stingers_wl["Mondo Chick"] else nil
+	const StarSaw = if StateConfig.starsaw then StateConfig.starsaw_wl["Mondo Chick"] else nil
+
+	if Stingers or StarSaw then
+		Materials(context, {
+			Skip = true,
+			Stingers = Stingers,
+			StarSaw = StarSaw,
+		})
+	end
+
+	const avoid = AvoidContext(context)
+	avoid[mondo_body] = RADIUS
+	context.AvoidMob = mondo_body
+
+	context.Range = nil
+	return KeepAway(mondo_body, RADIUS)
+end, true, { "IgnoreField" })
+return nil
+end
+function a.avoid_mondo()
+    local cached = a.cache.avoid_mondo
+    if not cached then
+        cached = {value = create()}
+        a.cache.avoid_mondo = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: mondo
+do
+local function create()
+const Manager = a.g()
+const Config = a.h()
+const StateConfig = Config.State
+
+const State = a.f()
+const Context = State.Context
+
+const Services = a.a()
+const RunService = Services.RunService
+const Player = Services.LocalPlayer
+
+const Items = a.v().Items
+const Field = a.i()
+const Farm = a.bR().Farm
+const Loot = a.loot()
+
+const FIELD = "Mountain Top Field"
+const DESPAWN_SECONDS = 15 * 60
+const MIN_BEES = 25
+const MAX_DEATHS = 3
+
+local seen: Model?
+local seen_at = 0
+local deaths = 0
+
+--Mondo leaves after 15 minutes; "mondo_time" is how many minutes are left when we go
+const function due(mondo: Model): boolean
+	if seen ~= mondo then
+		seen = mondo
+		seen_at = os.clock()
+		deaths = 0
+	end
+	return DESPAWN_SECONDS - (os.clock() - seen_at) <= StateConfig.mondo_time * 60
+end
+
+Manager.Add("mondo", function(context)
+	const mondo = Items.Mondo
+	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) or deaths >= MAX_DEATHS then
+		return true
+	end
+
+	const console = assert(State.Console)
+	console.Status(nil, "正在挑战 Mondo 小鸡")
+	Field.Set(FIELD)
+
+	while mondo.Parent and RunService.Heartbeat:Wait() do
+		if State.Humanoid.Health == 0 then
+			deaths += 1
+			console.Warn(if deaths < MAX_DEATHS then "挑战 Mondo 小鸡时阵亡" else "阵亡 3 次，跳过本次 Mondo 小鸡")
+			Player.CharacterAdded:Wait()
+			task.wait(1)
+			return false
+		end
+
+		if Context.Cancelled or not State.Active or not StateConfig.autofarm or not StateConfig.mondo then return false end
+		Farm({ IgnoreConvert = true })
+		if Context.Cancelled then
+			return false
+		end
+	end
+
+	--it also disappears when nobody kills it in time
+	const killed = os.clock() - seen_at < DESPAWN_SECONDS - 5
+	if killed then
+		console.Log("Mondo 小鸡战斗结束")
+		if StateConfig.mondo_loot then
+			Loot(FIELD, 40, 4)
+		end
+	end
+	return false
+end)
+
+const function refresh()
+	Manager.Cancel("mondo", StateConfig.mondo, State.Task1, "Cancelled", true)
+end
+
+refresh()
+Config.Subscribe("mondo", refresh)
+
+return nil
+end
+function a.mondo()
+    local cached = a.cache.mondo
+    if not cached then
+        cached = {value = create()}
+        a.cache.mondo = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: bee_escape
+do
+local function create()
+const Types = a.b()
+const Field = a.i()
+
+const function clearance(pos: Vector3, avoid: Types.AvoidMap): number
+	local minimum = math.huge
+	for point, radius in avoid do
+		const center = if typeof(point) == "Vector3" then point else point.Position
+		const dx, dz = pos.X - center.X, pos.Z - center.Z
+		minimum = math.min(minimum, math.sqrt(dx * dx + dz * dz) - radius)
+	end
+	return minimum
+end
+
+-- Use one movement frame at a time, re-evaluating the attack on the next tick.
+const function escape(pos: Vector3, field: string, avoid: Types.AvoidMap): Vector3?
+	local best = clearance(pos, avoid)
+	if best > 0 then return nil end
+	local direction: Vector3? = nil
+	for index = 0, 15 do
+		const angle = index * math.pi / 8
+		const step = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		const dest = pos + step * 12
+		if Field.Find(dest) ~= field then continue end
+		const score = math.min(clearance(dest, avoid), clearance(pos + step * 5, avoid) + 3)
+		if score > best then
+			best, direction = score, step
+		end
+	end
+	return direction
+end
+
+return escape
+end
+function a.bee_escape()
+    local cached = a.cache.bee_escape
+    if not cached then
+        cached = {value = create()}
+        a.cache.bee_escape = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: vicious_daily
+do
+local function create()
+const Services = a.a()
+const path = `atlas/_vicious_{Services.LocalPlayer.UserId}.txt`
+
+-- Only kills observed on this device count toward the daily filter.
+const function today(): number
+	return math.floor(workspace:GetServerTimeNow() / 86400)
+end
+
+local lastDay: number? = nil
+if isfile and isfile(path) then
+	const ok, value = pcall(readfile, path)
+	if ok then lastDay = tonumber(value) end
+end
+
+const function record()
+	lastDay = today()
+	const ok, err = pcall(writefile, path, tostring(lastDay))
+	if not ok then warn(`无法保存凶恶蜜蜂击杀记录： {err}`) end
+end
+
+return {
+	Record = record,
+	Claimed = function(): boolean return lastDay == today() end,
+}
+end
+function a.vicious_daily()
+    local cached = a.cache.vicious_daily
+    if not cached then
+        cached = {value = create()}
+        a.cache.vicious_daily = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: particles
+do
+local function create()
+const StateConfig = a.h().State
+const Items = a.v().Items
+const Listeners = a.e()
+
+const State = a.f()
+const Context = State.Context
+
+const Manager = a.g()
+const EnabledTasks = Manager.EnabledTasks
+const Cancel = Manager.Cancel
+const CancelTask2 = Manager.CancelTask2
+
+const avoid = Items.Avoid
+const guiding = Items.Guiding
+const fuzzbombs = Items.Fuzzbomb
+
+const clock = os.clock
+const task_delay = task.delay
+const disks: { [BasePart]: Vector3? } = {}
+const pending: { [Vector3]: number? } = {}
+local last_cancel = clock() - 10
+
+const function added(instance: Instance)
+	if not instance:IsA("BasePart") and not instance:IsA("Folder") then
+		return
+	end
+
+	const name = instance.Name
+	if name == "WarningDisk" then
+		if instance:IsA("BasePart") and not disks[instance] then
+			const pos = instance.Position
+			disks[instance] = pos
+			pending[pos] = (pending[pos] or 0) + 1
+			const radius = math.max(instance.Size.X, instance.Size.Z) * 0.5 + 4
+			avoid[pos] = math.max(avoid[pos] or 0, radius)
+
+			const vicious = Items.Vicious
+			if vicious and State.Task2 and State.Root and (State.Root.Position - instance.Position).Magnitude < radius + 12 then
+				Context.Cancelled2 = true
+			elseif instance.Size.X == 10 and State.Status == "farm" then
+				const now = clock()
+				if now - last_cancel > 1 then
+					last_cancel = now
+					Context.Cancelled2 = true
+				end
+			end
+		end
+	elseif name == "Guiding Star" then
+		guiding[instance] = {}
+		Cancel("guiding", StateConfig.guiding, State.Task1, "Cancelled", true)
+	elseif name == "DustBunnyInstance" and StateConfig.fuzzbombs and instance:IsA("BasePart") then
+		const plane = instance:WaitForChild("Plane", 2)
+
+		if plane and plane:IsA("BasePart") and instance.Parent and State.Active then
+			fuzzbombs[instance] = {
+				Plane = plane,
+			}
+
+			EnabledTasks.fuzzbombs = true
+			CancelTask2("fuzzbombs")
+		end
+	end
+end
+
+const function removed(instance: Instance)
+	if not instance:IsA("BasePart") and not instance:IsA("Folder") then
+		return
+	end
+
+	const name = instance.Name
+	if name == "WarningDisk" then
+		if instance:IsA("BasePart") then
+			const pos = disks[instance]
+			if not pos then return end
+			disks[instance] = nil
+			task_delay(2, function()
+				const count = (pending[pos] or 1) - 1
+				if count == 0 then
+					pending[pos], avoid[pos] = nil, nil
+				else
+					pending[pos] = count
+				end
+			end)
+		end
+	elseif name == "Guiding Star" then
+		guiding[instance] = nil
+	elseif name == "DustBunnyInstance" then
+		fuzzbombs[instance] = nil
+	end
+end
+
+const particles = workspace.Particles
+Listeners.Add("particles1", particles.ChildAdded:Connect(added))
+Listeners.Add("particles2", particles.ChildRemoved:Connect(removed))
+for _, particle in particles:GetChildren() do
+	if particle.Name == "WarningDisk" then added(particle) end
+end
+return true
+end
+function a.particles()
+    local cached = a.cache.particles
+    if not cached then
+        cached = {value = create()}
+        a.cache.particles = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: avoid_vicious
+do
+local function create()
+const Manager = a.g()
+const State = a.f()
+const Field = a.i()
+const Items = a.v().Items
+const Escape = a.bee_escape()
+
+const Listeners = a.e()
+const Settings = a.h().State
+const RunService = a.a().RunService
+
+-- A token walk can span many frames. Interrupt it before physics applies
+-- movement, and keep steering until we clear the spike plus its safety margin.
+Listeners.Add("viciousSpikes", RunService.PreSimulation:Connect(function()
+	const vicious = Items.Vicious
+	if not vicious or not State.Active or not Settings.autofarm or not next(Items.Avoid) then return end
+	const root, humanoid = State.Root, State.Humanoid
+	if not root or not humanoid or humanoid.Health <= 0 or humanoid.Sit then return end
+	const pos = root.Position
+	const field = Field.Find(pos)
+	if not field or field ~= (Field.Find(vicious.Root.Position) or vicious.Field) then return end
+	const direction = Escape(pos, field, Items.Avoid)
+	if not direction then return end
+	if State.Task2 then State.Context.Cancelled2 = true end
+	humanoid:Move(direction, false)
+end))
+
+-- Also protect ordinary farming when Vicious auto-kill is disabled or filtered.
+Manager.Add("avoidvicious", function(context)
+	const vicious = Items.Vicious
+	if not vicious then
+		Manager.EnabledTasks.avoidvicious = nil
+		return true
+	end
+	if not vicious.Instance.Parent or not vicious.Root.Parent then return true end
+
+	const field = Field.Find(vicious.Root.Position) or vicious.Field
+	if field ~= State.FieldName or Field.Find(State.Root.Position) ~= field then return true end
+
+	const avoid = context.Avoid or {}
+	context.Avoid = avoid
+	avoid[vicious.Root] = 12
+	for point, radius in Items.Avoid do
+		avoid[point] = radius
+	end
+
+	const direction = Escape(State.Root.Position, field, Items.Avoid) or Escape(State.Root.Position, field, avoid)
+	if direction then
+		State.Humanoid:Move(direction, false)
+		return false
+	end
+	return true
+end, true, { "IgnoreField" })
+return nil
+end
+function a.avoid_vicious()
+    local cached = a.cache.avoid_vicious
+    if not cached then
+        cached = {value = create()}
+        a.cache.avoid_vicious = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: vicious
+do
+local function create()
+const Manager = a.g()
+const Config = a.h()
+const Settings = Config.State
+const State = a.f()
+const Field = a.i()
+const Items = a.v().Items
+const Movement = a.bC()
+const Daily = a.vicious_daily()
+const Listeners = a.e()
+const Events = a.d().Events
+const Types = a.b()
+
+type Target = { part: BasePart, field: string, dormant: boolean }
+local last: Target?
+local lootUntil = 0
+local seeking: BasePart?
+local started = 0
+const retryAt = setmetatable({} :: { [BasePart]: number? }, { __mode = "k" })
+
+local monsterEvent = Events:FindFirstChild("ServerMonsterEvent")
+if monsterEvent then
+Listeners.Add("viciousKills", monsterEvent.OnClientEvent:Connect(function(data: Types.MonsterEventData)
+	if data.Action ~= "Kill" or type(data.MonsterType) ~= "string"
+		or not string.find(data.MonsterType, "Vicious Bee", 1, true) then return end
+	if last and State.Root and Field.Find(State.Root.Position) == last.field then
+		lootUntil = os.clock() + 6
+	end
+	Daily.Record()
+end))
+end
+
+const function target(part: Instance?, dormant: boolean): Target?
+	if not part or not part.Parent or not part:IsA("BasePart") then return nil end
+	if (retryAt[part] or 0) > os.clock() then return nil end
+	const field = Field.Find(part.Position)
+	if not field then return nil end
+	return { part = part, field = field, dormant = dormant }
+end
+
+const function choose(): Target?
+	const daily = Settings.vicious_daily and Daily.Claimed()
+	const v = Items.Vicious
+	if v then
+		if not v.Instance.Parent or v.Lvl < Settings.vicious_min or v.Lvl > Settings.vicious_max
+			or (Settings.vicious_gifted and not v.Gifted)
+			or (daily and not (v.Gifted and Settings.vicious_ignore)) then return nil end
+		return target(v.Root, false)
+	end
+	-- Thorns do not expose level or gifted status until activation.
+	if daily and not Settings.vicious_ignore then return nil end
+	const particles = workspace:FindFirstChild("Particles")
+	const thorns = particles and particles:FindFirstChild("WTs")
+	return target(thorns and thorns:FindFirstChild("WaitingThorn"), true)
+end
+
+Manager.Add("huntvicious", function(context)
+	const now = os.clock()
+	const loot = last
+	if loot and now < lootUntil and Field.Find(State.Root.Position) == loot.field then
+		Field.Set(loot.field)
+		context.Loot = true
+		context.IgnoreFlower = true
+		context.IgnoreConvert = true
+		context.IgnoreSprinklers = true
+		context.IgnoreMats = true
+		return "farm"
+	end
+	lootUntil = 0
+	const bee = choose()
+	last = bee
+	if not bee then
+		seeking = nil
+		return true
+	end
+	if bee.dormant or Field.Find(State.Root.Position) ~= bee.field then
+		if seeking ~= bee.part then
+			seeking, started = bee.part, now
+		elseif now - started > 30 then
+			retryAt[bee.part] = now + 45
+			seeking, last = nil, nil
+			return true
+		end
+	else
+		seeking = nil
+	end
+
+	Field.Set(bee.field)
+	const console = assert(State.Console)
+	console.Status(true, if bee.dormant then "正在唤醒凶恶蜜蜂" else "正在挑战凶恶蜜蜂",
+		a.zhCN().Option(bee.field))
+	context.IgnoreConvert = true
+	context.IgnoreSprinklers = true
+	context.IgnoreMats = true
+	context.IgnoreMask = true
+	context.Origin = bee.part.Position
+	context.Range = if bee.dormant then 10 else 30
+	if bee.dormant and Field.Find(State.Root.Position) == bee.field then
+		Movement.FarmParticle(bee.part.Position, 4)
+		return false
+	end
+	return "farm"
+end)
+
+const function refresh()
+	if not Settings.vicious then
+		last, seeking, lootUntil = nil, nil, 0
+	end
+	Manager.Cancel("huntvicious", Settings.vicious, State.Task1, "Cancelled", true)
+end
+
+Config.Subscribe("vicious", refresh)
+refresh()
+return nil
+end
+function a.vicious()
+    local cached = a.cache.vicious
+    if not cached then
+        cached = {value = create()}
+        a.cache.vicious = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: timers
+do
+local function create()
+-- Based on atlasbss #76 (nightlywave) and the spawner map in #62.
+const config = a.h()
+const mobs = a.mobs_core().SPAWNERS
+const bosses = {
+    {"突击小鸡", "Commando Chick", "timer_commando"},
+    {"椰子蟹", "CoconutCrab", "timer_crab"},
+    {"隧道熊", "TunnelBear", "timer_tunnel"},
+    {"甲虫王", "King Beetle Cave", "timer_beetle"},
+    {"树桩蜗牛", "StumpSnail", "timer_snail"},
+}
+const names = {ladybug="瓢虫", beetle="犀牛甲虫", spider="蜘蛛", mantis="螳螂", scorpion="蝎子", werewolf="狼人"}
+local function labelTime(spawners, id)
+    local spawner = spawners and spawners:FindFirstChild(id)
+    if not spawner then return nil end
+    local attachment = spawner:FindFirstChild("TimerAttachment") or spawner:FindFirstChild("Attachment")
+    local gui = attachment and attachment:FindFirstChild("TimerGui")
+    local label = gui and gui:FindFirstChild("TimerLabel")
+    if not label then label = spawner:FindFirstChild("TimerLabel", true) end
+    if not label or not label:IsA("TextLabel") then return nil end
+    if not label.Visible then return true, "已刷新" end
+    local text = label.Text:gsub("<[^>]+>", ""):gsub("^[^:0-9]+:%s*", ""):match("^%s*(.-)%s*$")
+    if text == "" or text == "..." or text == "?" then return nil end
+    if text:lower() == "ready" or text == "已刷新" then return true, "已刷新" end
+    if not text:find("%d") then return nil end
+    return false, text
+end
+local stats={}
+local function read(id)
+    local ok, ready, text = pcall(labelTime, workspace:FindFirstChild("MonsterSpawners"), id)
+    if ok and ready ~= nil then return ready, text end
+    -- Consult the existing stat cache when the game's timer has not replicated.
+    local now=os.clock()
+    local entry=stats[id]
+    if not entry or now>=entry.retryAt then
+        local success, value, seconds = pcall(a.d().IsMobReady, id)
+        entry={retryAt=now+0.8, valid=success, value=value, seconds=seconds}
+        stats[id]=entry
+    end
+    local success, value, seconds = entry.valid, entry.value, entry.seconds
+    if success and type(seconds) == "number" and seconds >= 0 and seconds < math.huge then
+        if value == true then return true, "已刷新" end
+        seconds = math.ceil(seconds)
+        return false, string.format("%02d:%02d:%02d", math.floor(seconds / 3600), math.floor(seconds / 60) % 60, seconds % 60)
+    end
+    return nil, "暂时无法读取"
+end
+local function duration(text)
+    local h,m,s=text:match("^(%d+):(%d+):(%d+)$")
+    if h then return tonumber(h)*3600+tonumber(m)*60+tonumber(s) end
+    m,s=text:match("^(%d+):(%d+)$")
+    if m then return tonumber(m)*60+tonumber(s) end
+    return math.huge
+end
+local function update(id, value)
+    local fn = config.GetUpdateEvent(id)
+    if fn then fn(value) end
+end
+local function refresh()
+    for _, row in bosses do
+        local _, text = read(row[2])
+        update(row[3], row[1] .. "：" .. text)
+    end
+    local groups = {}
+    for id, info in mobs do
+        if a.i().FieldNames[info.Field] then
+            local group = groups[info.Setting] or {count=0, ready=0, unknown=0}
+            groups[info.Setting] = group
+            local ready, text = read(id)
+            group.count += 1
+            if ready == true then group.ready += 1
+            elseif ready == nil then group.unknown += 1
+            elseif not group.time or duration(text)<duration(group.time) then group.time = text end
+        end
+    end
+    for key, name in names do
+        local g = groups[key]
+        local label = "田地未解锁"
+        if g then
+            if g.count == g.unknown then label = "暂时无法读取"
+            elseif g.ready > 0 then label = string.format("已刷新 %d/%d",g.ready,g.count)
+            elseif g.count == 1 then label = g.time
+            elseif duration(g.time)<math.huge then label = "最快 "..g.time
+            else label = "冷却中" end
+            if g.unknown > 0 and g.unknown < g.count then label ..= "（部分未知）" end
+        end
+        update("timer_mob_" .. key, name .. "：" .. label)
+    end
+end
+return {
+    Read = read,
+    Start = function()
+        a.B().Add("boss_timers", function()
+            while a.f().Active do
+                refresh()
+                task.wait(1)
+            end
+        end)
+    end,
+}
+end
+function a.timers()
+    local cached = a.cache.timers
+    if not cached then
+        cached = {value = create()}
+        a.cache.timers = cached
+    end
+    return cached.value
+end
+end
+
+-- Atlas module: game_text
+do
+local function create()
+-- Display localized text on the game GUI. Game logic still reads the original Text.
+local Config, services = a.h(), a.a()
+local option = a.zhCN().Option
+local terms = {
+    ["bee swarm simulator"]="蜂群模拟器", ["bee swarm"]="蜂群", ["bee"]="蜜蜂", ["bees"]="蜜蜂",
+    ["honey"]="蜂蜜", ["pollen"]="花粉", ["red pollen"]="红色花粉", ["blue pollen"]="蓝色花粉",
+    ["white pollen"]="白色花粉", ["goo"]="粘液", ["token"]="代币", ["ability token"]="技能代币",
+    ["honey token"]="蜂蜜代币", ["bond"]="羁绊", ["level"]="等级", ["lvl"]="等级", ["capacity"]="容量",
+    ["energy"]="能量", ["attack"]="攻击力", ["movespeed"]="移动速度", ["move speed"]="移动速度",
+    ["convert rate"]="转化速度", ["critical chance"]="暴击率", ["critical power"]="暴击伤害",
+    ["instant conversion"]="即时转化", ["bee attack"]="蜜蜂攻击力", ["bee movespeed"]="蜜蜂移动速度",
+    ["honey per pollen"]="每单位花粉产蜜量", ["pollen from bees"]="蜜蜂采集的花粉",
+    ["pollen from tools"]="工具采集的花粉", ["honey from tokens"]="代币蜂蜜收益",
+    ["hive"]="蜂巢", ["hive slot"]="蜂巢槽位", ["claim hive"]="认领蜂巢", ["claim this hive"]="认领此蜂巢",
+    ["make honey"]="酿蜜", ["stop making honey"]="停止酿蜜", ["talk"]="对话", ["present"]="赠送礼物",
+    ["quests"]="任务", ["quest"]="任务", ["badges"]="徽章", ["badge"]="徽章", ["inventory"]="背包",
+    ["items"]="物品", ["shop"]="商店", ["system"]="系统", ["settings"]="设置", ["stats"]="属性",
+    ["beequips"]="蜜蜂装备", ["beequip"]="蜜蜂装备", ["sticker book"]="贴纸册", ["sticker"]="贴纸",
+    ["sticker stack"]="贴纸堆叠", ["planter"]="种植器", ["nectar"]="花蜜", ["blender"]="搅拌机",
+    ["backpack"]="背包", ["pollen container"]="花粉容器", ["equipped"]="已装备", ["equip"]="装备",
+    ["unequip"]="卸下", ["purchase"]="购买", ["buy"]="购买", ["sell"]="出售", ["owned"]="已拥有",
+    ["open shop"]="打开商店", ["open"]="打开", ["close"]="关闭", ["back"]="返回", ["next"]="下一步",
+    ["accept"]="接受", ["yes"]="是", ["no"]="否", ["ok"]="确定", ["cancel"]="取消", ["confirm"]="确认",
+    ["continue"]="继续", ["exit"]="离开", ["leave"]="离开", ["claim"]="领取", ["reward"]="奖励",
+    ["rewards"]="奖励", ["completed"]="已完成", ["complete"]="完成", ["quest complete"]="任务完成",
+    ["quest completed"]="任务已完成", ["new quest"]="新任务", ["quest rewards"]="任务奖励",
+    ["ready"]="已就绪", ["time left"]="剩余时间", ["cooldown"]="冷却时间", ["loading"]="加载中",
+    ["use"]="使用", ["discard"]="丢弃", ["keep old"]="保留旧的", ["replace"]="替换", ["keep"]="保留",
+    ["collect"]="收集", ["grow"]="种植", ["plant"]="种植", ["harvest"]="收获", ["craft"]="制作", ["donate"]="捐赠",
+    ["feed"]="喂食", ["treat"]="零食", ["blueberry"]="蓝莓", ["blueberries"]="蓝莓",
+    ["strawberry"]="草莓", ["strawberries"]="草莓", ["pineapple"]="菠萝", ["sunflower seed"]="葵花籽",
+    ["ticket"]="票券", ["royal jelly"]="皇家果冻", ["royal jellies"]="皇家果冻", ["gumdrop"]="软糖",
+    ["coconut"]="椰子", ["bitterberry"]="苦莓", ["bitterberries"]="苦莓", ["sprout"]="幼苗",
+    ["ladybug"]="瓢虫", ["rhino beetle"]="犀牛甲虫", ["spider"]="蜘蛛", ["mantis"]="螳螂",
+    ["mantises"]="螳螂", ["scorpion"]="蝎子", ["werewolf"]="狼人", ["werewolves"]="狼人", ["ant"]="蚂蚁",
+    ["aphid"]="蚜虫", ["monster"]="怪物", ["puffshroom"]="砰砰蘑菇", ["vicious bee"]="凶恶蜜蜂",
+    ["gifted vicious bee"]="天赋凶恶蜜蜂", ["windy bee"]="风之蜜蜂", ["mondo chick"]="Mondo 小鸡",
+    ["stump snail"]="树桩蜗牛", ["coconut crab"]="椰子蟹", ["king beetle"]="甲虫王", ["tunnel bear"]="隧道熊",
+    ["wind shrine"]="风之神殿", ["wealth clock"]="财富时钟", ["honey dispenser"]="蜂蜜发放器",
+    ["blue flower field"]="蓝花田", ["sunflower field"]="向日葵田", ["bamboo field"]="竹林",
+    ["your pollen container is full"]="花粉容器已满", ["your backpack is full"]="背包已满",
+    ["pollen container full"]="花粉容器已满", ["not enough honey"]="蜂蜜不足", ["not enough tickets"]="票券不足",
+    ["click to continue"]="点击继续", ["tap to continue"]="轻触继续", ["welcome user"]="欢迎你",
+    ["come back later"]="稍后再来", ["thank you"]="谢谢你", ["well done"]="做得好", ["good luck"]="祝你好运",
+}
+local function term(source)
+    local value = terms[source:lower()]
+    if value then return value end
+    local key = source:gsub("(%a)([%a']*)",function(first, tail) return first:upper()..tail:lower() end)
+    local translated = option(source)
+    if translated == source then translated = option(key) end
+    if translated ~= source and translated ~= key then return (translated:gsub("（[%a ]+）$", "")) end
+    if source:match("[sS]$") then return terms[source:lower():sub(1,-2)] end
+    return nil
+end
+local verbs = {collect="收集",gather="采集",get="获得",make="制作",defeat="击败",kill="击败",use="使用",
+    craft="制作",harvest="收获",feed="喂食",donate="捐赠",pop="戳破",complete="完成",buy="购买",hatch="孵化"}
+local function phrase(line)
+    local direct = term(line)
+    if direct then return direct end
+    local key, value = line:match("^([^:]+):%s*(.+)$")
+    if key and term(key) and (term(value) or not value:find("%a%a")) then return term(key).."："..(term(value) or value) end
+    local pre, after = line:match("^([%+%-]?[%d,%.]+[kKmMbBtT]?%%?%s+)(.+)$")
+    if pre and term(after) then return pre..term(after) end
+    local item, count = line:match("^(.-)%s+([xX%d][%d,./:%% ]*)$")
+    if item and term(item) then return term(item).." "..count end
+    local prompt, action = line:match("^[Pp]ress%s+([%w%[%]]+)%s+to%s+(.+)$")
+    if prompt then
+        local label=phrase(action)
+        if label then return "按 "..prompt.." "..label end
+    end
+    local who = line:match("^[Tt]alk [Tt]o (.+)$")
+    if who then return "与"..(term(who) or who).."对话" end
+    local kind, level = line:match("^(.-)%s+%([Ll]vl%.?%s+(%d+)%)$")
+    if kind and term(kind) then return term(kind).."（"..level.." 级）" end
+    local verb, amount, what = line:match("^(%a+)%s+([%d,%.]+[kKmMbBtT]?)%s+(.+)$")
+    if not verb then verb, what = line:match("^(%a+)%s+(.+)$") end
+    if verb and verbs[verb:lower()] then
+        local v = verbs[verb:lower()]
+        local object, place = what:match("^(.+) [Ff]rom (.+)$")
+        if not object then object, place = what:match("^(.+) [Ii]n (.+)$") end
+        if place then place = place:gsub("^[Tt]he ", "") end
+        local thing = term(object or what)
+        if not thing then return nil end
+        if thing:find("花粉",1,true) then v = "采集" end
+        if thing == "蜂蜜" and verb:lower()=="make" then v = "酿造" end
+        return (if place then "在"..(term(place) or place) else "")..v..(if amount then " "..amount.." " else "")..thing
+    end
+    return nil
+end
+local function localize(line)
+    local raw, progress = line:match("^(.-)%s*(%([%d,%. /]+%))$")
+    local body, suffix = (raw or line):match("^(.-)([.!?]+)$")
+    local result = phrase(body or raw or line)
+    if not result then return nil end
+    return result..(suffix or "")..(if progress then " "..progress else "")
+end
+local function translate(node, text, translator)
+    if #text > 2048 or not text:find("%a%a") then return nil end
+    local outer, inner, tail = text:match("^(%s*)(.-)(%s*)$")
+    if not inner then return nil end
+    local out = localize(inner)
+    if not out and translator then
+        local ok, value = pcall(translator.Translate, translator, node, inner)
+        if ok and type(value)=="string" and value~=inner and value:find("[\228-\233][\128-\191][\128-\191]") then
+            out = value
+        end
+    end
+    if not out and (inner:find("\n",1,true) or inner:find("<",1,true)) then
+        out = (">"..inner.."<"):gsub(">([^<>]*)<",function(part)
+            return ">"..part:gsub("[^\n]+",function(piece)
+                local left,mid,right = piece:match("^(%s*)(.-)(%s*)$")
+                return left..(localize(mid) or mid)..right
+            end).."<"
+        end):sub(2,-2)
+    end
+    if out and out ~= inner and out ~= "" then return outer..out..tail end
+    return nil
+end
+
+local layerName = "__AtlasGameZh"
+local function eligible(node, gui)
+    if node.Name == layerName then return false end
+    local input = node:IsA("TextBox")
+    if not (node:IsA("TextLabel") or node:IsA("TextButton") or input) then return false end
+    local parent, npc = node, false
+    while parent and parent ~= gui do
+        local name = parent.Name:lower()
+        if name:find("chat",1,true) or name:find("leaderboard",1,true) or name:find("playerlist",1,true)
+            or name:find("username",1,true) or name:find("displayname",1,true) or name:find("textboxinput",1,true)
+            or name:find("trading",1,true) or name:find("trade",1,true) or name:find("search",1,true) then return false end
+        if name=="npc" then npc=true end
+        parent=parent.Parent
+    end
+    return parent==gui and (not input or (npc and not node.TextEditable))
+end
+
+-- Only visible, game-authored UI is eligible. No player lists, editable fields,
+-- chat messages, private API credentials or player identifiers in requests.
+local function scope(node,gui)
+    local priority=0
+    while node and node~=gui do
+        local key=node.Name:lower()
+        if node:IsA("TextBox") and (node.TextEditable or key~="textbox") then return 0 end
+        for _,term in {"chat","player","trade","trading","whisper","leader","profile","search","input","friend","username","displayname","codebox","custom","giftmessage","notification","alert"} do
+            if key:find(term,1,true) then return 0 end
+        end
+        if key=="npc" or key:find("dialog",1,true) then priority=3
+        elseif key:find("quest",1,true) then priority=math.max(priority,2)
+        elseif key:find("shop",1,true) or key:find("menu",1,true) or key:find("description",1,true)
+            or key:find("tooltip",1,true) or key:find("badges",1,true) or key:find("inventory",1,true)
+            or key:find("minigame",1,true) then priority=math.max(priority,1) end
+        node=node.Parent
+    end
+    return if node==gui then priority else 0
+end
+local function visible(node,gui)
+    if not gui or gui.Enabled==false then return false end
+    while node and node~=gui do
+        if node:IsA("GuiObject") and not node.Visible then return false end
+        node=node.Parent
+    end
+    return node==gui
+end
+local function publicText(text,players)
+    local clean=text:gsub("<[bB][rR]%s*/?>"," "):gsub("<[^>]+>",""):gsub("%s+"," "):match("^%s*(.-)%s*$")
+    if #clean<3 or #clean>500 or clean:find("[^ -~]") or not clean:find("%a%a%a") then return nil end
+    local lower=clean:lower()
+    if lower:find("[@#_<>/\\]") or lower:find("%d%d%d%d%d%d%d") or lower:find("%a%.%a%a")
+        or lower:find("https?:") or lower:find("www%.") or lower:find("discord") or lower:find("password")
+        or lower:find("token=") or lower:find("api key") or lower:find("player") or lower:find("username") then return nil end
+    for _,person in players:GetPlayers() do
+        for _,id in {person.Name,person.DisplayName} do
+            if id and #id>0 and lower:find(id:lower(),1,true) then return nil end
+        end
+    end
+    return clean
+end
+local function request(text)
+    local http=services.HttpService
+    local url="https://api.mymemory.translated.net/get?langpair=en%7Czh-CN&q="..http:UrlEncode(text)
+    local payload=http:JSONDecode(game:HttpGet(url))
+    local status=tonumber(payload.responseStatus)
+    if status==429 or payload.quotaFinished==true then return nil,600 end
+    local result=payload.responseData and payload.responseData.translatedText
+    if status~=200 or type(result)~="string" or #result>2500 then return nil,30 end
+    if not result:find("[\228-\233][\128-\191][\128-\191]") then return nil,0 end
+    return result:gsub("&quot;",'"'):gsub("&#39;","'"):gsub("&amp;","&"),0
+end
+
+local function start(screen)
+    local pg = services.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+    if not pg then return end
+    local bound, records, listeners = nil, {}, {}
+    local queue, queued, head = {}, {}, 1
+    local translator, disposed, pending = nil, false, false
+    local active = 0
+    local waiting,cache,cacheOrder={},{},{}
+    local nextTry, generation, inFlight, serviceState=0,0,false,""
+    local function online()
+        return not disposed and bound~=nil and Config.State.bss_translate and Config.State.bss_translate_online
+    end
+    local function status()
+        local update = Config.GetUpdateEvent("bss_translate_status")
+        if update then
+            update(if not Config.State.bss_translate then "已关闭" elseif not bound then "等待游戏界面"
+                else (if translator then "词库和游戏译文" else "本地词库").." · "..active.." 处"..(if online() then " · "..(if serviceState~="" then serviceState else "在线") else ""))
+        end
+    end
+    local function enqueue(node)
+        if records[node] and not queued[node] then
+            queued[node]=true
+            table.insert(queue,node)
+        end
+    end
+    local function pump(now)
+        if not online() or inFlight or now < nextTry or not next(waiting) then return end
+        nextTry=now+0.5
+        local chosen, rank=nil,0
+        for node,r in waiting do
+            if now>=r.stable and r.rank>rank and visible(node,bound) then
+                chosen,rank=node,r.rank
+                if rank==3 then break end
+            end
+        end
+        if not chosen then return end
+        local r=waiting[chosen]
+        waiting[chosen]=nil
+        if not eligible(chosen,bound) or scope(chosen,bound)==0 or r.original~=chosen.Text then return end
+        local text=publicText(r.original,services.Players)
+        if not text then return end
+        local function deliver(result)
+            if records[chosen]~=r or chosen.Text~=r.original or not online() then return end
+            if result then r.remote=result enqueue(chosen) end
+        end
+        if cache[text]~=nil then deliver(cache[text]) return end
+        local epoch, original=generation,r.original
+        inFlight=true
+        nextTry=now+1.25
+        task.spawn(function()
+            local ok,result,backoff=pcall(request,text)
+            inFlight=false
+            if epoch~=generation or not online() then return end
+            if not ok or backoff>0 then
+                local delay=if ok then backoff else 30
+                serviceState=if delay>=600 then "翻译限额" else "在线暂不可用"
+                nextTry=os.clock()+delay
+                if records[chosen]==r and r.original==original and not r.translation then waiting[chosen]=r end
+                return
+            end
+            serviceState=""
+            cache[text]=result or false
+            table.insert(cacheOrder,text)
+            if #cacheOrder>500 then cache[table.remove(cacheOrder,1)]=nil end
+            if r.original==original then deliver(result) end
+        end)
+    end
+    local function restore(node,r)
+        if not r.overlay then return end
+        r.writing=true
+        local overlay = r.overlay
+        r.overlay=nil
+        active-=1
+        overlay:Destroy()
+        pcall(function()
+            if node.TextTransparency==1 then node.TextTransparency=r.alpha end
+            if node.TextStrokeTransparency==1 then node.TextStrokeTransparency=r.stroke end
+        end)
+        r.writing=false
+    end
+    local function remove(node)
+        local r=records[node]
+        if not r then return end
+        records[node]=nil
+        waiting[node]=nil
+        queued[node]=nil
+        r.connection:Disconnect()
+        restore(node,r)
+    end
+    local props={"FontFace","TextSize","TextScaled","TextWrapped","TextXAlignment","TextYAlignment",
+        "TextColor3","TextStrokeColor3","TextTruncate","RichText","LineHeight","ZIndex"}
+    local style = {}
+    for _,key in props do style[key]=true end
+    local function display(node,r)
+        if node.Parent==nil or not eligible(node,bound) then remove(node) return end
+        local text=node.Text
+        if r.original~=text then r.remote=nil end
+        if r.original~=text or r.translator~=translator or r.online~=online() then
+            r.original=text
+            r.translator=translator
+            r.online=online()
+            r.translation=translate(node,text,translator)
+            waiting[node]=nil
+            if not r.translation and not r.remote and r.online and #text<=800 and text:find("%a%a%a") then
+                r.rank=scope(node,bound)
+                r.stable=os.clock()+0.6
+                if r.rank>0 then waiting[node]=r end
+            end
+        end
+        local value=r.translation or (online() and r.remote)
+        if not value then restore(node,r) return end
+        if not r.overlay then
+            if node:FindFirstChildWhichIsA("UIGridStyleLayout") then return end
+            local label=Instance.new("TextLabel")
+            label.Name=layerName
+            label.Archivable=false
+            label.AutoLocalize=false
+            label.Active=false
+            label.Selectable=false
+            label.BackgroundTransparency=1
+            label.BorderSizePixel=0
+            label.Size=UDim2.fromScale(1,1)
+            r.alpha=node.TextTransparency
+            r.stroke=node.TextStrokeTransparency
+            r.overlay=label
+            active+=1
+        end
+        local label=r.overlay
+        for _,key in props do label[key]=node[key] end
+        if not r.translation then label.RichText=false end
+        label.Text=value
+        label.TextTransparency=r.alpha
+        label.TextStrokeTransparency=r.stroke
+        label.Parent=node
+        r.writing=true
+        node.TextTransparency=1
+        node.TextStrokeTransparency=1
+        r.writing=false
+    end
+    local function add(node)
+        if records[node] or not eligible(node,bound) then return end
+        local r={}
+        records[node]=r
+        r.connection=node.Changed:Connect(function(key)
+            if r.writing then return end
+            if key=="TextEditable" and node.TextEditable then
+                remove(node)
+            elseif key=="Text" then
+                waiting[node]=nil
+                r.original=nil
+                restore(node,r)
+                enqueue(node)
+            elseif r.overlay then
+                if key=="TextTransparency" and node.TextTransparency~=1 then r.alpha=node.TextTransparency
+                elseif key=="TextStrokeTransparency" and node.TextStrokeTransparency~=1 then r.stroke=node.TextStrokeTransparency
+                elseif not style[key] then return end
+                enqueue(node)
+            end
+        end)
+        enqueue(node)
+    end
+    local function unbind()
+        generation+=1
+        for _,connection in listeners do connection:Disconnect() end
+        table.clear(listeners)
+        for node in records do remove(node) end
+        table.clear(queue)
+        table.clear(queued)
+        head=1
+        bound=nil
+    end
+    local function bind()
+        local gui=if not disposed and Config.State.bss_translate then pg:FindFirstChild("ScreenGui") else nil
+        if gui~=bound then
+            unbind()
+            if gui and gui~=screen then
+                bound=gui
+                table.insert(listeners,gui.DescendantAdded:Connect(add))
+                table.insert(listeners,gui.DescendantRemoving:Connect(remove))
+                for _,node in gui:GetDescendants() do add(node) end
+                if not translator and not pending then
+                    pending=true
+                    task.spawn(function()
+                        local ok,t=pcall(function()
+                            return game:GetService("LocalizationService"):GetTranslatorForLocaleAsync("zh-cn")
+                        end)
+                        pending=false
+                        if ok and t and not disposed then
+                            translator=t
+                            for node in records do enqueue(node) end
+                        end
+                    end)
+                end
+            end
+        end
+        status()
+    end
+    local subscribe=Config.Subscribe("bss_translate",bind)
+    local onlineSubscription=Config.Subscribe("bss_translate_online",function()
+        generation+=1
+        table.clear(waiting)
+        for node,r in records do
+            if not online() and not r.translation then restore(node,r) end
+            enqueue(node)
+        end
+        status()
+    end)
+    local added=pg.ChildAdded:Connect(function(child) if child.Name=="ScreenGui" then bind() end end)
+    local removed=pg.ChildRemoved:Connect(function(child) if child==bound then bind() end end)
+    local last=0
+    local heartbeat=services.RunService.Heartbeat:Connect(function()
+        if not bound or disposed then return end
+        local limit=math.min(#queue,head+31)
+        while head<=limit do
+            local node=queue[head]
+            queue[head]=false
+            head+=1
+            queued[node]=nil
+            local r=records[node]
+            if r then
+                local ok=pcall(display,node,r)
+                if not ok then remove(node) end
+            end
+        end
+        if head>#queue then table.clear(queue) head=1 end
+        pump(os.clock())
+        if os.clock()-last>=1 then last=os.clock() status() end
+    end)
+    screen.Destroying:Once(function()
+        disposed=true
+        subscribe()
+        onlineSubscription()
+        heartbeat:Disconnect()
+        added:Disconnect()
+        removed:Disconnect()
+        unbind()
+    end)
+    bind()
+end
+return {Start=start, Translate=translate, Eligible=eligible}
+end
+function a.game_text()
+    local cached = a.cache.game_text
+    if not cached then
+        cached = {value = create()}
+        a.cache.game_text = cached
+    end
+    return cached.value
+end
+end
+
 while not game:IsLoaded() do
 	task.wait()
 end
@@ -53691,6 +55233,9 @@ const af = a.a_()
 const ag = a.bg()(af)
 ag:Load(ad)
 ac(ag)
+a.timers().Start()
+local translationOK,translationError=pcall(function() a.game_text().Start(ag.Screen) end)
+if not translationOK then warn("游戏翻译启动失败",translationError) end
 _G.loading = nil
 
 const ah = a.bD()
