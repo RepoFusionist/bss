@@ -79,6 +79,8 @@ function game:HttpGet(url)
 end
 task.spawn=function(fn)local c=coroutine.create(fn) local ok,e=coroutine.resume(c)assert(ok,e) end
 local screen={Destroying=signal()}
+local runtime={Paused=false,PauseEpoch=0}
+function a.f()return runtime end
 -- insert modules
 local ui=a.game_text()
 local grid=node("GuiGrid","Frame",gui)
@@ -154,7 +156,13 @@ step()step()step()
 assert(#requested==3 and not show(online) and status:find("限额"))
 for i=1,6 do step()end
 assert(#requested==3)
-print("Online: scope, debounce, quota, cache, stale response and opt-out OK")
+runtime.Paused=true runtime.PauseEpoch+=1
+step()
+assert(not show(dialog) and #requested==3,"paused translations")
+runtime.Paused=false
+step()
+assert(show(dialog),"resume translation")
+print("Online: scope, debounce, quota, cache, pause, stale response and opt-out OK")
 screen.Destroying:Fire()
 assert(not show(dialog) and not callback and not network)
 print("Game UI: templates, rich text, native fallback, dialogue/display isolation, filtering, GUI reset and teardown OK")

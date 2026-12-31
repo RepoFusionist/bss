@@ -31,7 +31,7 @@ const function should_skip(skip_conditions: { Types.TaskSkipCondition? }): boole
 end
 
 const function running(): boolean
-	return State.Active and StateConfig.autofarm and State.Humanoid.Health > 0
+	return State.Active and not State.Paused and StateConfig.autofarm and State.Humanoid.Health > 0
 end
 
 const function run_task(data: Types.Task, fallback: boolean): (boolean | string)?
@@ -104,7 +104,7 @@ const function run_fallback(): boolean
 end
 
 const function Farm(task_context: Types.Context?): boolean
-	if Context.Cancelled then return false end
+	if State.Paused or Context.Cancelled then return false end
 	table.clear(Context)
 
 	if task_context then

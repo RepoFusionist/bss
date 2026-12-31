@@ -203,29 +203,29 @@ end
 
 const function duration(seconds: number): string
 	if seconds <= 0 then
-		return "Ready"
+		return "可领取"
 	end
 	const days = math.floor(seconds / DAY)
 	const hours = math.floor(seconds / 3600) % 24
 	const minutes = math.floor(seconds / 60) % 60
 	if days > 0 then
-		return `{days}d {hours}h`
+		return `{days}天{hours}小时`
 	end
 	if hours > 0 then
-		return `{hours}h {minutes}m`
+		return `{hours}小时{minutes}分钟`
 	end
-	return `{math.max(1, minutes)}m`
+	return `{math.max(1, minutes)}分钟`
 end
 
 const function status(entry: Reward, timer: number?, now: number): string
 	if entry.Chance then
-		return "Chance (no timer)"
+		return "概率掉落，不计时"
 	end
 	if not timer then
-		return "Ready / untracked"
+		return "未记录收获时间"
 	end
 	const left = remaining(entry, timer, now)
-	return if left > 0 then "Ready in " .. duration(left) else "Ready"
+	return if left > 0 then "冷却剩余 " .. duration(left) else "可领取"
 end
 
 const function progress(entry: Reward, history: { string }?): number

@@ -227,12 +227,12 @@ end
 const function Set(id: string, value: unknown): (string, string)
 	const item = items[id]
 	if not item or item.Kind == "button" or item.Kind == "label" or item.Kind == "space" then
-		return "error", "This setting is not in the menu anymore"
+		return "error", "菜单中已没有这项设置。"
 	end
 
 	const new = check_value(item, value)
 	if new == nil then
-		return "error", `This value does not work for {item.Title}`
+		return "error", `「{item.Title}」的设置值无效。`
 	end
 
 	return run(function()
@@ -251,7 +251,7 @@ end
 const function Press(id: string): (string, string)
 	const item = items[id]
 	if not item or item.Kind ~= "button" then
-		return "error", "This button is not in the menu anymore"
+		return "error", "菜单中已没有这个按钮。"
 	end
 
 	return run(function()

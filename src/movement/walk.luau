@@ -23,7 +23,7 @@ const function HorizontalDistanceSquared(from: Vector3, to: Vector3): number
 end
 
 const function Stopped(humanoid: Humanoid): boolean
-	return humanoid.Health == 0 or Context.Cancelled == true
+	return State.Paused or humanoid.Health == 0 or Context.Cancelled == true
 end
 
 const function Jump()

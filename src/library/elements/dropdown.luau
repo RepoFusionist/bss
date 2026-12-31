@@ -1,4 +1,4 @@
-const displayOption = require("@s/utils/zhCN").Option
+const Zh = require("@s/utils/zhCN")
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 
@@ -206,6 +206,9 @@ return function(
 	on_height_changed: ((height: number) -> ())?
 )
 	const settings: Types.DropdownOptions = options or {}
+	const function displayOption(value: string): string
+		return Zh.Choice(id, value)
+	end
 	local choices = GetChoices(values, settings)
 
 	const indent = settings.Indent == true
@@ -505,14 +508,18 @@ return function(
 
 	const events_map = Config.GetEvents(id)
 
-	events_map.Update = function(new_value)
+	Config.BindUpdate(instance, id, function(new_value)
 		if not clear then
 			set_value(new_value)
 		end
-	end
-	events_map.DropdownClose = function()
+	end)
+	const function close()
 		set_open(false)
 	end
+	events_map.DropdownClose = close
+	instance.Destroying:Once(function()
+		if events_map.DropdownClose == close then events_map.DropdownClose = nil end
+	end)
 
 	instance.Parent = parent
 	return instance

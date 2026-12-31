@@ -15,18 +15,18 @@ return function()
 	const reqs = if toy then toy:FindFirstChild("Requirements") else nil
 
 	if not cooldown or not cooldown:IsA("NumberValue") or not reqs or not playtime then
-		notify(NAME, "Could not be checked", { Type = "error" })
+		notify("姜饼屋", "暂时无法查询姜饼屋状态。", { Type = "error" })
 		return
 	end
 
 	if not Remotes.StatTools.CheckReqs(data, require(reqs) :: { Types.StatReq }) then
-		notify(NAME, "It is not built yet")
+		notify("姜饼屋", "姜饼屋尚未建成。")
 		return
 	end
 
 	const elapsed = playtime - (if data.ToyPlaytimes then data.ToyPlaytimes[NAME] or 0 else 0)
 	if elapsed < cooldown.Value then
-		notify(NAME, `Ready in {FormatTime(cooldown.Value - elapsed)}`)
+		notify("姜饼屋", `再过 {FormatTime(cooldown.Value - elapsed)} 即可领取。`)
 		return
 	end
 
@@ -36,5 +36,5 @@ return function()
 	--it always gives at least one
 	const ready = math.max(bears // 1, 1)
 	const next_bear = FormatTime((ready + 1 - bears) * cooldown.Value)
-	notify(NAME, `Gingerbread Bears ready: {ready}\nNext one in {next_bear}`)
+	notify("姜饼屋", `可领取 {ready} 只姜饼熊。\n距离下一只还有 {next_bear}。`)
 end

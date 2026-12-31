@@ -51,6 +51,8 @@ const ok, initialized = xpcall(function()
 	local translated, reason = pcall(function() require("@s/features/game_text").Start(Library.Screen) end)
 	if not translated then warn("游戏翻译启动失败", reason) end
 	require("@s/integrations/dashboard").Start(ConfigSchema, require("@s/ui_modals").Schemas)
+	const CreatePauseButton = require("@s/library/features/pause_button")
+	CreatePauseButton(Library.Screen)
 	return true
 end, function(message)
 	return debug.traceback(tostring(message), 2)
@@ -72,7 +74,17 @@ if autoload_err then
 end
 
 const ClaimHive = require("@s/checks/hive")
-ClaimHive()
+const State = require("@s/state")
+const Tasks = require("@s/core/tasks")
+local claimed = false
+Tasks.Add("claim_hive", function()
+	ClaimHive()
+	claimed = true
+end)
+while State.Active and (State.Paused or Tasks.Get("claim_hive")) do
+	Services.RunService.Heartbeat:Wait()
+end
+if not State.Active or not claimed then return end
 
 require("@s/listeners")
 require("@s/tasks/setup")

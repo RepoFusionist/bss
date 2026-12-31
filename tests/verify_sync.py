@@ -38,7 +38,7 @@ def modules(keys,extra=''):
 local function require(key)
  if not cache[key] then
   local create=creators[key]
-  assert(create, "missing mock "..key)
+  assert(create, "missing mock "..tostring(key))
   cache[key]={value=create()}
  end
  return cache[key].value
@@ -142,6 +142,17 @@ local mocks={["library/utils"]=cfg,
  ["features/config/files"]={},["features/config/autoload"]={},["features/hive_select"]={},types={}}
 for k,v in mocks do creators["@s/"..k]=function()return v end end
 '''
+panel_modules=schema+['ui_modals','ui_config_actions/library','features/hive_core','features/hive_select',
+ 'utils/sticker_zh','library/choices','library/elements/modal']
+panel_modules.extend(n for n in names if n.startswith('ui_modals/') and n.count('/')==1 and n!='ui_modals/init')
+ui_prelude=fixture('vector')+'\n'+fixture('ui_mock')+'\n'
+setup,checks=fixture('panels').split('-- insert modules')
+stickers=re.findall(r'\|\s*"([^"]+)"',get('remotes/types_gen/stickers').split('export type StickerName')[1])
+assert len(stickers)>=299
+checks=checks.replace('-- sticker names',','.join('"'+s+'"' for s in stickers))
+run('panels',ui_prelude+setup+modules(panel_modules,schema_env)+checks)
+setup,checks=fixture('pause').split('-- insert modules')
+run('pause',ui_prelude+setup+modules(['core/tasks','core/pause','library/features/pause_button','startup/2.farming'])+checks)
 run('schema',modules(schema,schema_env)+'''
 local tabs=require("@s/ui_schema")
 local modals={'''+','.join('require("@s/'+n+'")'for n in modalids)+'''}

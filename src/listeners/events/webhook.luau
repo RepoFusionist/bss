@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
+const State = require("@s/state")
 const Listeners = require("@s/core/listeners")
 const Webhook = require("@s/integrations/webhook_events")
 const Remotes = require("@s/remotes")
@@ -469,6 +470,7 @@ if field_folder then
 end
 if Services.RunService then
 	const heartbeat = Services.RunService.Heartbeat:Connect(function()
+		if State.Paused then return end
 		const now = os.clock()
 		if now - last_hive_check >= 1 then
 			last_hive_check = now

@@ -24,7 +24,7 @@ const function autofarm(value: Types.ConfigValue?)
 	if value and not Tasks.Get("autodig") then
 		Tasks.Add("autodig", function()
 			while true do
-				if State.StopDig then
+				if State.Paused or State.StopDig then
 					task.wait(0.1)
 					continue
 				end

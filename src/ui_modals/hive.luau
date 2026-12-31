@@ -30,12 +30,12 @@ const LOCKED_SHADE = 0.25
 const WARNING_COLOR = Color3.fromRGB(255, 110, 100)
 
 const TITLES: { [Select.Mode]: string } = {
-	jelly = "Royal Jelly: Select Bees",
-	mutations = "Mutations: Select Bees",
+	jelly = "蜂王浆选蜂",
+	mutations = "变异选蜂",
 }
 const HINTS: { [Select.Mode]: string } = {
-	jelly = "Click bees to replace, %d can be. Dark ones are locked.",
-	mutations = "Click bees to feed, %d can be. Dark ones are done.",
+	jelly = "点选要替换的蜜蜂，可选 %d 只。深色表示已锁定或已达标。",
+	mutations = "点选要喂食的蜜蜂，可选 %d 只。深色表示已达标。",
 }
 
 type Tile = {
@@ -56,7 +56,9 @@ const modal_instances: { [Select.Mode]: Frame? } = {}
 
 --- The cells of our hive in the world. They show the bees with the faces and colors of the game.
 const function find_cells(): Instance?
-	for _, hive in workspace.Honeycombs:GetChildren() do
+	const combs = workspace:FindFirstChild("Honeycombs")
+	if not combs then return nil end
+	for _, hive in combs:GetChildren() do
 		const owner = hive:FindFirstChild("Owner")
 		if owner and owner:IsA("ObjectValue") and owner.Value == Player then
 			return hive:FindFirstChild("Cells")
@@ -186,7 +188,7 @@ end
 const function describe(mode: Select.Mode, tile: Tile): string
 	const bee = Hive.Bee(tile.Slot)
 	if not bee then
-		return "Empty slot"
+		return "空蜂巢槽位"
 	end
 
 	const lines = { Core.Title(bee) }
@@ -197,7 +199,7 @@ const function describe(mode: Select.Mode, tile: Tile): string
 
 	const status, reason = Select.Check(mode, bee)
 	if status == "done" then
-		table.insert(lines, if mode == "jelly" then "Already the wanted bee" else "Already has a wanted mutation")
+		table.insert(lines, if mode == "jelly" then "已是目标蜜蜂" else "已具有目标变异")
 	elseif reason then
 		table.insert(lines, reason)
 	end
@@ -322,11 +324,8 @@ return function(library: Types.UI, mode: Select.Mode)
 		end
 	end
 
-	const clear_id = Select.Settings[mode] .. "_clear"
-	Config.OnChange(clear_id, function()
-		Select.Clear(mode)
-	end)
-	const clear = CreateButton(box, "Clear Selection", clear_id)
+	const clear = CreateButton(box, "清空选择")
+	clear.Activated:Connect(function() Select.Clear(mode) end)
 	clear.LayoutOrder = 3
 
 	const unsubscribe = Config.Subscribe(Select.Settings[mode], update)

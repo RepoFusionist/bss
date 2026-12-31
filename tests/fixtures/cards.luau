@@ -48,7 +48,8 @@ local cfg={memorymatch_autoplay=true}
 local warnings=0
 local console={Status=function()end,Warn=function()warnings+=1 end}
 function a.h()return {Values=cfg}end
-function a.f()return {Console=console}end
+local runtime={Console=console,Paused=false}
+function a.f()return runtime end
 function a.a()return {RunService={Heartbeat=heartbeat},LocalPlayer=player}end
 -- insert modules
 local guard=a.match_board()
@@ -190,6 +191,13 @@ layer.Visible=false
 tick()
 assert(not screen.Enabled,"preserve previously hidden Atlas")
 screen.Enabled=true
+newGame()
+runtime.Paused=true
+tick(1) tick(90)
+assert(#selected==0,"no automatic turns while paused")
+runtime.Paused=false
+tick(0.1) tick(1) tick()
+assert(#selected==1,"a paused game can resume without timing out")
 newGame()
 screen.Destroying:Fire()
 assert(screen.Enabled and btn.InputBegan:empty() and heartbeat:empty())

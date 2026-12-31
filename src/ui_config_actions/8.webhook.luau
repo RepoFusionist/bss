@@ -11,7 +11,7 @@ OnChange("dashboard_key", Dashboard.Connect)
 OnChange("dashboard_copy", function()
 	const notify = assert(State.Notify)
 	setclipboard(GetUrl(`account/{Player.UserId}`, "dashboard"))
-	notify("仪表盘", "Copied the link!")
+	notify("仪表盘", "链接已复制。")
 end)
 
 const Webhook = require("@s/integrations/webhook")

@@ -75,17 +75,18 @@ end
 --- Why Royal Jelly leaves this bee alone.
 const function KeepReason(bee: Bee, rarity: string?, replace_gifted: boolean): string
 	if not rarity or rarity == "Event" then
-		return "Locked: Event Bees cannot be replaced"
+		return "已锁定，活动蜜蜂或未知类型不能替换"
 	elseif bee.Equips and next(bee.Equips) ~= nil then
-		return "Locked: take its Beequip off first"
+		return "已锁定，请先取下蜜蜂装备"
 	elseif IsGifted(bee) and not replace_gifted then
-		return "Locked: turn on Replace Gifted Bees first"
+		return "已锁定，未允许替换天赋蜜蜂"
 	end
-	return "Locked: turn on Replace Mythic Bees first"
+	return "已锁定，未允许替换神话蜜蜂"
 end
 
+const Zh = require("@s/utils/zhCN")
 const function Title(bee: Bee): string
-	return (if IsGifted(bee) then "Gifted " else "") .. bee.Type .. (if bee.Lvl then ` Lv{bee.Lvl}` else "")
+	return (if IsGifted(bee) then "天赋" else "") .. Zh.Bee(bee.Type) .. (if bee.Lvl then ` {bee.Lvl}级` else "")
 end
 
 --- The mutations of a bee by the names of the settings, like "Gather Amount +2".
@@ -94,7 +95,7 @@ const function Mutations(bee: Bee): { string }
 	for name, key in MUTATIONS do
 		const value = if bee.Mutas then bee.Mutas[key] else nil
 		if value then
-			table.insert(list, name .. " " .. math.round(value * 100) / 100)
+			table.insert(list, Zh.Option(name) .. " " .. math.round(value * 100) / 100)
 		end
 	end
 	table.sort(list)

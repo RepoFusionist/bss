@@ -29,7 +29,9 @@ Source: https://github.com/RepoFusionist/bss''',1)
               '禁止使用皇家果冻的蜜蜂','采集优先类别','拾取掉落优先类别',
               'amulet_kb_open','RBCMonetize','HighestRound','webhook_monsters','Total Windy Kills',
               '本次累计','RemainingTime','field_star','quest_priority_','smiley_marks','Sprouts Planted',
-              'for attempt = 1, 5 do','机械熊挑战','配置甲虫王护符']:
+              'for attempt = 1, 5 do','机械熊挑战','配置甲虫王护符',
+              'AtlasPause','暂停','继续','rbc_modal_','已收获','全不选','代币优先级','刷新库存',
+              '设置物品使用间隔','item_intervals_open']:
   assert item in src,item
  output=temp/'checked.lua'
  output.write_bytes(src.encode())

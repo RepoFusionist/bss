@@ -117,7 +117,7 @@ return UI.Tab("采集", "rbxassetid://10723407389", {
 			UI.Switch("忽略蜂蜜代币", "ignore_honey_tokens", false, { Tooltip = "覆盖采集和拾取掉落时的蜂蜜代币设置" }),
 			UI.Dropdown("采集优先类别", "priority", Priority.Options, nil, { Multiple = true, Width = 250 }),
 			UI.Dropdown("拾取掉落优先类别", "priority_loot", Priority.Options, nil, { Multiple = true, Width = 250 }),
-			UI.Button("配置代币优先级", "priority_tokens_open"),
+			UI.Button("代币优先级", "priority_tokens_open"),
 		}, { Enabled = true }),
 
 		UI.Folder("采集设置", {

@@ -122,6 +122,10 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 		}, { Right = true, Enabled_D = true }),
 	}),
 	UI.NavBar("物品", {
+		UI.Folder("定时使用物品", {
+			UI.Button("设置物品使用间隔", "item_intervals_open"),
+		}, { Enabled = true }),
+
 		UI.Folder("贴纸", {
 			UI.Switch("自动贴纸堆叠器", "stacker", false),
 			UI.Switch("无贴纸时使用票券", "stacker_tickets", true),
@@ -148,9 +152,9 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 		}, { Enabled = true }),
 
 		UI.Folder("绅士熊商店", {
-			UI.Switch("自动购买蜜蜂装备", "dapper", false),
+			UI.Switch("自动购买蜜蜂装备（待实现）", "dapper", false),
 			UI.Slider("允许的槽位", "dapper_slots", 1, 5, 5),
-			UI.Button("待购买的蜜蜂装备", "bqs_buy_open"),
+			UI.Button("查看装备库存与潜力", "bqs_buy_open"),
 
 			UI.Switch("自动删除蜜蜂装备", "bq_del", false, {
 				Confirm = "永久删除在“配置删除”中选定的蜜蜂装备？",
@@ -167,7 +171,7 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 	UI.NavBar("制作", {
 		UI.Folder("材料", {
 			UI.Switch("自动使用材料", "materials", false),
-			UI.Button("配置材料", "materials_open"),
+			UI.Button("配置材料使用间隔", "materials_open"),
 		}, { Enabled = true }),
 
 		UI.Folder("搅拌机", {

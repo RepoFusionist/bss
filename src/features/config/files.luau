@@ -71,13 +71,13 @@ end
 
 const function validate_name(name: string): (boolean, string?)
 	if name:sub(1, 1) == "_" then
-		return false, "Config name cannot start with an underscore"
+		return false, "配置名不能以下划线开头"
 	elseif name:match("[/\\]") then
-		return false, "Config name cannot contain slashes"
+		return false, "配置名不能包含斜杠"
 	elseif name:match("%.json$") then
-		return false, "Config name cannot end with .json"
+		return false, "配置名不能以 .json 结尾"
 	elseif name == "" then
-		return false, "Config name cannot be empty"
+		return false, "配置名不能为空"
 	end
 
 	return true, nil
@@ -86,7 +86,7 @@ end
 const function CreateConfig(name: string): (boolean, string?)
 	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if isfile(`atlas/{name}.json`) then
-		return false, "Config already exists"
+		return false, "配置已存在"
 	end
 
 	-- stylua: ignore start
@@ -103,12 +103,12 @@ end
 const function DeleteConfig(name: string): (boolean, string?)
 	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if name == State.ActiveConfig then
-		return false, "Cannot delete the active config"
+		return false, "无法删除正在使用的配置"
 	end
 
 	-- stylua: ignore start
 	const path = `atlas/{name}.json`
-	if not isfile(path) then return false, "Config file not found" end
+	if not isfile(path) then return false, "找不到配置文件" end
 
 	const ok, err = Autoload.Redirect(name, State.ActiveConfig)
 	if not ok then return false, err end
@@ -121,7 +121,7 @@ const function read_config(name: string, save: boolean): (string?, string?)
 	if not (Config.ValidName(name)) then return nil, "配置名称无效" end
 	-- stylua: ignore start
 	const path = `atlas/{name}.json`
-	if not isfile(path) then return nil, "Config file not found" end
+	if not isfile(path) then return nil, "找不到配置文件" end
 	-- stylua: ignore end
 
 	if save then
@@ -132,7 +132,7 @@ const function read_config(name: string, save: boolean): (string?, string?)
 
 	-- stylua: ignore start
 	const ok, raw = pcall(readfile, path)
-	if not ok then return nil, `Failed to read config file: {raw}` end
+	if not ok then return nil, `读取配置文件失败，{raw}` end
 	-- stylua: ignore end
 
 	return raw, nil
@@ -166,7 +166,7 @@ end
 const function RenameConfig(old_name: string, new_name: string): (boolean, string?)
 	if not (Config.ValidName(old_name) and Config.ValidName(new_name)) then return false, "配置名称无效" end
 	if isfile(`atlas/{new_name}.json`) then
-		return false, "Config already exists"
+		return false, "配置已存在"
 	end
 
 	-- stylua: ignore start
@@ -190,7 +190,7 @@ end
 const function SaveToConfig(name: string): (boolean, string?)
 	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if not isfile(`atlas/{name}.json`) then
-		return false, "Config file not found"
+		return false, "找不到配置文件"
 	end
 
 	return WriteConfig(name)
@@ -201,7 +201,7 @@ end
 const function ImportJSON(json_string: string, loaded_name: string?): (boolean, string?)
 	-- stylua: ignore start
 	const ok, content = pcall(HttpService.JSONDecode, HttpService, json_string)
-	if not ok or type(content) ~= "table" then return false, `Failed to decode JSON: {content}` end
+	if not ok or type(content) ~= "table" then return false, `解析 JSON 失败，{content}` end
 	-- stylua: ignore end
 
 	if loaded_name then

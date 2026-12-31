@@ -3,6 +3,7 @@ const Config = require("@s/core/config")
 const Order = require("@s/utils/order")
 
 const CreateBarButton = require("@s/library/elements/button_bar")
+const CreateLabel = require("@s/library/elements/label")
 const CreateModal = require("@s/library/elements/modal")
 const CreateSlider = require("@s/library/elements/slider")
 
@@ -21,8 +22,12 @@ return function(title: string, key: string, priorities: Order.Order)
 
 		const box = modal.Box
 		box.TextBox:Destroy()
+		const hint = CreateLabel(box, "序号越小，优先级越高。拖动滑块调整顺序。")
+		hint.LayoutOrder = -1
+		hint.TextWrapped = true
+		hint.AutomaticSize = Enum.AutomaticSize.Y
 
-		const reset_btn = CreateBarButton(modal.Bar, "Reset", UDim2.new(1, -155, 0, 3.5))
+		const reset_btn = CreateBarButton(modal.Bar, "重置", UDim2.new(1, -155, 0, 3.5))
 		reset_btn.Activated:Connect(function()
 			Config.Set(key, priorities.Default)
 		end)

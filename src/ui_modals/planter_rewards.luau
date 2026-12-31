@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Rewards = require("@s/features/planter_rewards")
+const display = require("@s/utils/zhCN").Option
 const Store = require("@s/features/planter_rewards_store")
 const Utils = require("@s/library/utils")
 const CreateModal = require("@s/library/elements/modal")
@@ -44,6 +45,12 @@ const function button(parent: Instance, text: string, x: number, action: () -> (
 	return item
 end
 
+const function fields(entry: Rewards.Reward): string
+	const translated = {}
+	for _, name in entry.Fields do table.insert(translated, display(name)) end
+	return table.concat(translated, if entry.Alternatives then " 或 " else " → ")
+end
+
 const function set_value(id: string, value: Types.ConfigValue, silent: boolean?)
 	Config.Set(id, value, silent)
 end
@@ -63,14 +70,14 @@ return function(library: Types.UI)
 
 	label(
 		box,
-		"Full harvests start timers. Mark collected to add an older harvest; Reset clears a timer. Cooldowns are estimates.",
+		"种植器完全成熟后收获会开始计时。点「已收获」从现在计时，点「重置」清除记录。冷却时间为估算值。",
 		UDim2.new(),
 		UDim2.new(1, -10, 0, 52)
 	)
 	const saved = Config.Values.planters_rewards_selected
 	CreateDropdown(
 		box,
-		"Other rewards",
+		"其他奖励",
 		"planters_rewards_selected",
 		Rewards.Names,
 		if type(saved) == "table" then saved else {},
@@ -89,7 +96,7 @@ return function(library: Types.UI)
 			const row = rows[entry.ID]
 			if row then
 				const amount = if entry.Amount then entry.Amount .. " · " else ""
-				row.Description.Text = `{amount}{Rewards.Fields(entry)}\n{Rewards.Status(entry, timers[entry.ID], now)}`
+				row.Description.Text = `{amount}{fields(entry)}\n{Rewards.Status(entry, timers[entry.ID], now)}`
 				row.Frame.Visible = query == "" or string.find(row.Search, query, 1, true) ~= nil
 			end
 		end
@@ -98,26 +105,30 @@ return function(library: Types.UI)
 	for _, entry in Rewards.List do
 		const frame = Instance.new("Frame")
 		frame.BackgroundTransparency = 1
-		frame.Size = UDim2.new(1, -10, 0, 56)
+		frame.Size = UDim2.new(1, -10, 0, 72)
 		frame.Parent = box
-		const title = Rewards.DisplayName(entry.Planter) .. " — " .. entry.Name
-		label(frame, title, UDim2.new(), UDim2.new(1, -115, 0, 18))
-		const description = label(frame, "", UDim2.fromOffset(0, 18), UDim2.new(1, -115, 0, 36))
+		const planter = Rewards.DisplayName(entry.Planter)
+		const title = display(planter) .. " · " .. display(entry.Name)
+		label(frame, title, UDim2.new(), UDim2.new(1, -108, 0, 32))
+		const description = label(frame, "", UDim2.fromOffset(0, 32), UDim2.new(1, 0, 0, 40))
 		rows[entry.ID] =
-			{ Frame = frame, Description = description, Search = string.lower(title .. " " .. Rewards.Fields(entry)) }
+			{ Frame = frame, Description = description, Search = string.lower(table.concat({title, fields(entry), planter, entry.Name, Rewards.Fields(entry)}, " ")) }
 		if entry.Cooldown > 0 then
-			button(frame, "Mark", -110, function()
+			button(frame, "已收获", -110, function()
 				Store.Mark(entry.ID)
 				refresh()
 			end)
-			button(frame, "Reset", -55, function()
+			button(frame, "重置", -55, function()
 				Store.Reset(entry.ID)
 				refresh()
 			end)
 		end
 	end
 
-	search:GetPropertyChangedSignal("Text"):Connect(refresh)
+	search:GetPropertyChangedSignal("Text"):Connect(function()
+		box.CanvasPosition = Vector2.zero
+		refresh()
+	end)
 	modal.Instance.Destroying:Once(function()
 		visible = false
 		if current == modal.Instance then

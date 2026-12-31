@@ -1,7 +1,8 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const StickerTypes = require("@s/remotes").StickerTypes
-const GetStickerNames = require("@s/utils/sticker_names")
+const Zh = require("@s/utils/sticker_zh")
+const CreateLabel = require("@s/library/elements/label")
 
 const Utils = require("@s/library/utils")
 const CreateModal = require("@s/library/elements/modal")
@@ -45,9 +46,14 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 
 	const box = modal.Box
 	const search = box.TextBox
+	search.LayoutOrder = -2
+	const hint = CreateLabel(box, "点选贴纸可查看名称和加成，再点取消选择。")
+	hint.LayoutOrder = 1
+	hint.AutomaticSize = Enum.AutomaticSize.Y
+	hint.TextWrapped = true
 
 	const grid = Instance.new("Frame")
-	grid.AutomaticSize = Enum.AutomaticSize.XY
+	grid.Size = UDim2.new(1, -10, 0, 0)
 	grid.BackgroundTransparency = 1
 	grid.LayoutOrder = 2
 	grid.Parent = box
@@ -55,10 +61,18 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 	const layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(52, 52)
 	layout.CellPadding = UDim2.fromOffset(4, 4)
-	layout.FillDirectionMaxCells = 20
+	layout.FillDirectionMaxCells = 1
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
+	const function fit()
+		layout.FillDirectionMaxCells = math.max(1, math.floor((grid.AbsoluteSize.X + 4) / 56))
+	end
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		grid.Size = UDim2.new(1, -10, 0, layout.AbsoluteContentSize.Y)
+	end)
+	fit()
 
 	const tooltip = Instance.new("TextLabel")
 	tooltip.BackgroundColor3 = Color3.fromRGB(1, 1, 1)
@@ -84,7 +98,8 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 			Size = HOVER_SIZE,
 		}):Play()
 
-		const text = if tile.Buff then `{tile.Name}\n{tile.Buff}` else tile.Name
+		const title = Zh.Name(tile.Name)
+		const text = if tile.Buff then `{title}\n{tile.Buff}` else title
 		const size = TextService:GetTextSize(text, tooltip.TextSize, tooltip.Font, Vector2.new(500, 200))
 		tooltip.Size = UDim2.fromOffset(size.X + 10, size.Y + 6)
 
@@ -125,7 +140,7 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 	next_filter_id += 1
 	const filter_id = `sticker_modal_filter_{next_filter_id}`
 
-	CreateDropdown(box, "筛选", filter_id, { "全部", "已启用", "已禁用" }, filter, function(_, value)
+	CreateDropdown(box, "筛选", filter_id, { "All", "Enabled", "Disabled" }, filter, function(_, value)
 		if type(value) == "string" then
 			filter = value
 			box.CanvasPosition = Vector2.zero
@@ -134,10 +149,8 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 	end, { Width = 150 })
 
 	for name, data in StickerTypes do
+		if data.Test or data.System or data.HiddenFromIndex then continue end
 		if data.CosmeticType == "Sticker" then
-			if data.Test or data.System or data.HiddenFromIndex then
-				continue
-			end
 			if not stacker and string.find(name, "Star Sign", 1, true) then
 				continue
 			end
@@ -147,7 +160,7 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 
 		const button = Instance.new("ImageButton")
 		button.BackgroundTransparency = 1
-		button.LayoutOrder = data.SortID
+		button.LayoutOrder = data.SortID or 0
 
 		const icon = Instance.new("ImageLabel")
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -173,8 +186,8 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 			Check = check,
 
 			Name = name,
-			SearchName = if data.CosmeticType == "Cub Skin" then `{string.lower(name)} cub buddy` else string.lower(name),
-			Buff = data.StackBuffDesc,
+			SearchName = string.lower(table.concat({name, Zh.Name(name), Zh.Buff(data.StackBuffDesc) or "", data.StackBuffDesc or "", if data.CosmeticType == "Cub Skin" then "小熊伙伴 cub buddy" else "贴纸"}, " ")),
+			Buff = Zh.Buff(data.StackBuffDesc),
 		}
 
 		tiles[name] = tile
@@ -195,6 +208,8 @@ return function(library: Types.UI, mode: "stacker" | "discard")
 			const value = table.clone(enabled)
 			value[name] = not value[name] or nil
 			Config.Set(id, value)
+			hint.Text = (if value[name] then "已选　" else "取消　") .. Zh.Name(name) .. (if tile.Buff then "　" .. tile.Buff else "")
+			hide_tooltip(tile)
 		end)
 	end
 

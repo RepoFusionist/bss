@@ -1,3 +1,4 @@
+const display = require("@s/utils/zhCN").Option
 const Config = require("@s/core/config")
 const State = require("@s/state")
 const Rewards = require("@s/features/planter_rewards")
@@ -9,7 +10,7 @@ Config.OnChange("planters_rewards_print_timers", function()
 	const console = State.Console
 	for _, entry in Rewards.List do
 		const line =
-			`{Rewards.DisplayName(entry.Planter)} — {entry.Name}: {Rewards.Status(entry, timers[entry.ID], now)}`
+			`{display(Rewards.DisplayName(entry.Planter))} · {display(entry.Name)}　{Rewards.Status(entry, timers[entry.ID], now)}`
 		if console then
 			console.Log(line)
 		else

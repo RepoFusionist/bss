@@ -93,6 +93,7 @@ const function extras(quests: string?)
 end
 
 const function send(is_test: boolean, quests: string?): (boolean, string?)
+	if State.Paused then return false, "已暂停" end
 	const stats = Player:FindFirstChild("CoreStats")
 	const fields = extras(quests)
 	const acknowledge = if not is_test then Events.Snapshot(fields) else nil
@@ -131,11 +132,11 @@ const function Refresh()
 		local failures = 0
 		local previous = completed()
 
-		while State.Active and StateConfig.webhook do
+		while not State.Paused and State.Active and StateConfig.webhook do
 			const interval = math.clamp(StateConfig.webhook_interval, 1, 60)
 			task.wait(interval * 60)
 
-			if not State.Active or not StateConfig.webhook then
+			if State.Paused or not State.Active or not StateConfig.webhook then
 				break
 			end
 
@@ -161,7 +162,7 @@ const function Refresh()
 end
 
 const function Test()
-	if not State.Active or not State.Notify or Tasks.Get("webhook_test") then
+	if State.Paused or not State.Active or not State.Notify or Tasks.Get("webhook_test") then
 		return
 	end
 
@@ -182,7 +183,7 @@ end
 
 local last_disconnect = -math.huge
 const function Disconnect()
-	if not StateConfig.webhook or not StateConfig.webhook_disconnect or os.clock() - last_disconnect < 30 then return end
+	if State.Paused or not StateConfig.webhook or not StateConfig.webhook_disconnect or os.clock() - last_disconnect < 30 then return end
 	last_disconnect = os.clock()
 	const id = tostring(StateConfig.webhook_disconnect_id or ""):match("^%s*(%d+)%s*$")
 	const body = { content = "Atlas WebSocket 连接已断开", allowed_mentions = { parse = {} } }
@@ -195,7 +196,7 @@ const function Disconnect()
 end
 
 const function GraphTest()
-	if not State.Active or Tasks.Get("webhook_graph_test") then return end
+	if State.Paused or not State.Active or Tasks.Get("webhook_graph_test") then return end
 	if os.clock() - last_test < 5 then
 		notify("图表通知", "请稍后再发送测试。", false)
 		return

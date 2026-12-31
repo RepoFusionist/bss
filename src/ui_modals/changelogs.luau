@@ -27,6 +27,9 @@ return function(library: Types.UI)
 
 	const modal = CreateModal(library.Screen, library.Main, "更新日志")
 	modal_instance = modal.Instance
+	modal.Instance.Destroying:Once(function()
+		if modal_instance == modal.Instance then modal_instance = nil end
+	end)
 
 	const box = modal.Box
 	box.TextBox:Destroy()

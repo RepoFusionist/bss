@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const display = require("@s/utils/zhCN").Option
 const Config = require("@s/core/config")
 const CreateModal = require("@s/library/elements/modal")
 const CreateSwitch = require("@s/library/elements/switch")
@@ -28,18 +29,19 @@ return function(library: Types.UI)
 		const id = `duped_tokens_wl_{name}`
 		const enabled = type(saved) == "table" and saved[name] == true
 
-		const switch = CreateSwitch(box, name, id, enabled, function(_id, value)
+		const switch = CreateSwitch(box, display(name), id, enabled, function(_id, value)
 			const updated = table.clone(Config.State.duped_tokens_wl)
 			updated[name] = if value then true else nil
 			Config.Set("duped_tokens_wl", updated)
 		end)
 
 		updates[name] = Config.GetUpdateEvent(id)
-		switches[switch] = string.lower(name)
+		switches[switch] = string.lower(name .. " " .. display(name))
 	end
 
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		const text = string.lower(search.Text)
+		box.CanvasPosition = Vector2.zero
 
 		for switch, name in switches do
 			switch.Visible = string.find(name, text, 1, true) ~= nil

@@ -18,7 +18,7 @@ const request_fn = request or http_request
 const State = require("@s/state")
 
 const function HttpRequest(data: { [string]: any }, message: string): (string?, number?)
-	if not State.Active then
+	if State.Paused or not State.Active then
 		return nil, nil
 	end
 

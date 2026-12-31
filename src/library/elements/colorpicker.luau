@@ -108,7 +108,7 @@ return function(
 		const pointer = picker.ImageLabel.ImageLabel
 		picker.Parent = modal.Box
 
-		const slider = CreateSlider(modal.Box, "", brightness_id, 0, 1, current_v, function(_id, value)
+		const slider = CreateSlider(modal.Box, "亮度", brightness_id, 0, 1, current_v, function(_id, value)
 			if update_from_hsv then
 				update_from_hsv(current_h, current_s, value, true)
 			end
@@ -123,7 +123,7 @@ return function(
 			end
 		end
 
-		CreateTextBox(modal.Box, "Hex", hex_id, "", function(_id, value)
+		CreateTextBox(modal.Box, "十六进制", hex_id, "", function(_id, value)
 			if update_from_hsv and type(value) == "string" then
 				const ok, parsed_color = pcall(Color3.fromHex, value)
 
@@ -136,7 +136,7 @@ return function(
 			end
 		end)
 
-		CreateTextBox(modal.Box, "RGB", rgb_id, "", function(_id, value)
+		CreateTextBox(modal.Box, "三原色 RGB", rgb_id, "", function(_id, value)
 			if update_from_hsv and type(value) == "string" then
 				local r, g, b = value:match("^(%d+),%s*(%d+),%s*(%d+)$")
 				r, g, b = tonumber(r), tonumber(g), tonumber(b)
@@ -210,7 +210,7 @@ return function(
 		end)
 
 		update_from_hsv(current_h, current_s, current_v)
-		const reset_btn = CreateBarButton(modal.Bar, "Reset", UDim2.new(1, -155, 0, 3.5))
+		const reset_btn = CreateBarButton(modal.Bar, "重置", UDim2.new(1, -155, 0, 3.5))
 
 		reset_btn.Activated:Connect(function()
 			if update_from_hsv then

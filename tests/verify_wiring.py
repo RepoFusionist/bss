@@ -21,7 +21,6 @@ ALIASES = dict(avoidmobs='avoid_mobs', avoidmondo='avoid_mondo', avoidvicious='a
 UNFINISHED = set("""baby_love baby_love_farm windy windy_degrade mondo_prep roboparty
 roboparty_spawn gummy_beacon gummy_beacon_activate dapper rbc_precise rbc_boosters
 rbc_booster_srbc rbc_stacker rbc_stacker_rbc quest_rage_tokens combo_field""".split())
-NO_BUTTON = {'bqs_buy_open', 'rbc_beepriority_open', 'rbc_upgrades_open'}
 DYNAMIC = {
     'materials_': ('features/materials', 'StateConfig[material.Enabled]', 'ConfigPrefix(material.Name)'),
     'planters_manual_': ('features/planters/manual', 'planters_manual_planter', 'Harvesting.GetConfig(prefix)'),
@@ -85,7 +84,7 @@ def check_controls(controls):
     tasks, callbacks, impl = inspect()
     switches = {key for key, kind in controls.items() if kind == 'switch'}
     buttons = {key for key, kind in controls.items() if kind == 'button'}
-    assert buttons - callbacks.keys() == NO_BUTTON, sorted(buttons - callbacks.keys())
+    assert not buttons - callbacks.keys(), sorted(buttons - callbacks.keys())
     assert UNFINISHED <= switches
     tokens = set(re.findall(r'\b[a-z][a-z0-9_]*\b', impl))
     indirect = switches - UNFINISHED - tokens
@@ -93,7 +92,7 @@ def check_controls(controls):
     assert not unresolved, sorted(unresolved)
     print(f'Wiring: {len(tasks)} tasks, {len(controls)} controls, {len(switches)} switches '
           f'({len(indirect)} dynamic, {len(UNFINISHED)} incomplete upstream), '
-          f'{len(buttons)-len(NO_BUTTON)}/{len(buttons)} buttons with callbacks')
+          f'{len(buttons)}/{len(buttons)} buttons with callbacks')
 
 
 def compare_upstream(repo):

@@ -68,7 +68,7 @@ const function SaveState()
 
 	if not ok then
 		const notify = assert(State.Notify)
-		notify("Failed to save planters", tostring(err), { Type = "error" })
+		notify("保存种植器记录失败", tostring(err), { Type = "error" })
 	end
 end
 

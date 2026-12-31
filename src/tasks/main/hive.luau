@@ -54,7 +54,7 @@ const function add_task(name: string, work: Work)
 		end
 
 		const console = assert(State.Console)
-		console.Status(true, "Changing the hive")
+		console.Status(true, "正在调整蜂巢")
 		if not Reach(Player.SpawnPos.Value.Position, "Hive") then
 			next_check = os.clock() + if context.Cancelled then CHECK_SECONDS else RETRY_SECONDS
 			return false
@@ -78,7 +78,7 @@ const function add_task(name: string, work: Work)
 
 				const used = work.Step(slot)
 				if not used then
-					console.Error("The server refused to change the hive - trying again in 10 minutes")
+					console.Error("服务器拒绝更改蜂巢，10 分钟后重试")
 					next_check = os.clock() + RETRY_SECONDS
 					break
 				end
@@ -91,7 +91,7 @@ const function add_task(name: string, work: Work)
 			work.End()
 		end
 		if not ok then
-			console.Error("Changing the hive failed:", err)
+			console.Error("更改蜂巢失败", err)
 			next_check = os.clock() + RETRY_SECONDS
 		end
 		return false
@@ -158,7 +158,7 @@ jelly = {
 				return slot
 			elseif action == "keep" and not warned[key] then
 				warned[key] = true
-				assert(State.Console).Warn("Kept the", text_of(bee), "in slot", key)
+				assert(State.Console).Warn("已保留", text_of(bee), "位置", key)
 			end
 		end
 		return nil
@@ -178,9 +178,9 @@ jelly = {
 		if used then
 			ours[`{slot.X},{slot.Y}`] = true
 			const bee = Hive.Bee(slot)
-			assert(State.Console).Status(true, "Royal Jelly:", jelly.Spent + used, "used, now", text_of(bee))
+			assert(State.Console).Status(true, "蜂王浆已用", jelly.Spent + used, "当前为", text_of(bee))
 			if bee and bee.Type == StateConfig.hive_rj_bee and (not StateConfig.hive_rj_gifted or Core.IsGifted(bee)) then
-				assert(State.Console).Log("Rolled a", text_of(bee), "in slot", `{slot.X},{slot.Y}`)
+				assert(State.Console).Log("已抽到", text_of(bee), "位置", `{slot.X},{slot.Y}`)
 			end
 		end
 		return used
@@ -222,10 +222,10 @@ mutations = {
 
 		const used = Hive.Feed(slot, "Bitterberry", BERRIES)
 		if used then
-			assert(State.Console).Status(true, "Mutations:", mutations.Spent + used, "Bitterberries used")
+			assert(State.Console).Status(true, "变异已消耗", mutations.Spent + used, "颗苦莓")
 			const now = Hive.Bee(slot)
 			if now and Core.HasMutation(now, StateConfig.hive_mutation_types :: any) then
-				assert(State.Console).Log("Mutated the", text_of(now), "in slot", `{slot.X},{slot.Y}`)
+				assert(State.Console).Log("已变异", text_of(now), "位置", `{slot.X},{slot.Y}`)
 			end
 		end
 		return used

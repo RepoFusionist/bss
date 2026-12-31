@@ -30,6 +30,7 @@ const PRIVATE_SERVER_TIMEOUT = 30
 
 local teleport_failed = false
 local gave_up = false
+local waiting_for_resume = false
 
 const function get_fn(names: { string }): ((...any) -> ...any)?
 	for _, name in ipairs(names) do
@@ -90,7 +91,7 @@ const function JoinPrivateServer(): boolean
 
 	if not ok then
 		const notify = assert(State.Notify)
-		notify("Private Server", `Failed to join private server: {err}`, { Type = "error" })
+		notify("私人服务器", `加入私人服务器失败，{err}`, { Type = "error" })
 	end
 
 	return ok
@@ -153,6 +154,14 @@ const function on_changed(err: string?)
 	if not err or err == "" then
 		return
 	end
+
+	if waiting_for_resume then return end
+	if State.Paused then
+		waiting_for_resume = true
+		while State.Paused and State.Active do task.wait(0.25) end
+		waiting_for_resume = false
+	end
+	if not State.Active then return end
 
 	if gave_up or Tasks.Get("rejoin") then
 		return
@@ -230,17 +239,18 @@ OnChange("private_server_link", function(value)
 	end
 
 	const message = if value:find("share") and value:find("code=")
-		then "Open this link in a browser first and copy the address that has privateServerLinkCode in it"
-		else "The link needs to have privateServerLinkCode in it"
+		then "请先用浏览器打开分享链接，再复制带有 privateServerLinkCode 的地址。"
+		else "链接需要包含 privateServerLinkCode 参数。"
 
 	const notify = assert(State.Notify)
-	notify("Private Server", message, { Type = "error" })
+	notify("私人服务器", message, { Type = "error" })
 end)
 
 OnChange("private_server_join", function()
+	if State.Paused then return end
 	if StateConfig.private_server_link == "" then
 		const notify = assert(State.Notify)
-		notify("Private Server", "Add a private server link first", { Type = "error" })
+		notify("私人服务器", "请先填写私人服务器链接。", { Type = "error" })
 		return
 	end
 

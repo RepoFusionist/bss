@@ -45,7 +45,7 @@ const function disconnected(connection)
 	if socket ~= connection then return end
 	socket = nil
 	clear_follow()
-	if State.Active and StateConfig.enable_websocket then
+	if State.Active and not State.Paused and StateConfig.enable_websocket then
 		assert(State.Console).Warn("WebSocket 连接已断开")
 		notify_disconnect()
 	end
@@ -55,7 +55,7 @@ const function Send(msg: { [string]: any })
 	const connection = socket
 	if not connection then return end
 	task.spawn(function()
-		if socket ~= connection or not State.Active or not StateConfig.enable_websocket then return end
+		if State.Paused or socket ~= connection or not State.Active or not StateConfig.enable_websocket then return end
 		const ok = pcall(function()
 			connection:Send(HttpService:JSONEncode(msg))
 		end)
@@ -139,7 +139,7 @@ end
 const function connect(id: number)
 	const console = assert(State.Console)
 	const function active()
-		return id == generation and State.Active and StateConfig.enable_websocket
+		return id == generation and State.Active and not State.Paused and StateConfig.enable_websocket
 	end
 	while active() do
 		const ok, connection = pcall(function()
@@ -184,7 +184,7 @@ end
 
 const function Refresh()
 	Close()
-	if State.Active and StateConfig.enable_websocket then
+	if State.Active and not State.Paused and StateConfig.enable_websocket then
 		const id = generation
 		Tasks.Add("websocket", function() connect(id) end)
 	end

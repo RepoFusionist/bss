@@ -72,9 +72,7 @@ Glitched="故障",
 	["Heat-Treated Planter"] = "热处理种植器",
 	["Hydroponic Planter"] = "水培种植器",
 	["The Planter Of Plenty"] = "丰饶种植器",
-Stinger=
-
-"毒刺",
+Stinger="毒刺",
 Enzymes="酶",
 Glue="胶水",
 Oil="油",
@@ -340,12 +338,119 @@ Tornado="龙卷风",
 	["Bond From Battle"] = "战斗亲密度",
 	["Guiding Star"] = "指引之星",
 	["Star Shower"] = "星雨",
+	["Impale"] = "穿刺",
+	["Festive Nymph Blessing"] = "节日若虫祝福",
+	["Festive Blessing"] = "节日祝福",
+	["Beesmas Cheer"] = "蜜蜂节欢呼",
+	["Ticket"] = "票券",
+	["Cog"] = "齿轮",
+	["Gingerbread Bear"] = "姜饼熊",
+	["Star Jelly"] = "星之果冻",
+	["Star Treat"] = "星星零食",
+	["Soft Wax"] = "软蜡",
+	["Hard Wax"] = "硬蜡",
+	["Caustic Wax"] = "腐蚀蜡",
+	["Swirled Wax"] = "漩涡蜡",
+	["Turpentine"] = "松节油",
+	["Marshmallow Bee"] = "棉花糖蜜蜂",
+	["Magic Bean"] = "魔豆",
+	["Sunflower Seed"] = "葵花籽",
+	["Strawberry"] = "草莓",
+	["Pineapple"] = "菠萝",
+	["Blueberry"] = "蓝莓",
+	["Coconut"] = "椰子",
+	["Neonberry"] = "霓虹莓",
+	["Moon Charm"] = "月亮护符",
+	["Petals"] = "花瓣",
+	["Stingers"] = "毒刺",
+	["Neonberries"] = "霓虹莓",
+	["Convert Amount x"] = "转化量倍率",
+	["Convert Amount +"] = "转化量加成",
+	["Gather Amount x"] = "采集量倍率",
+	["Gather Amount +"] = "采集量加成",
+	["Attack x"] = "攻击力倍率",
+	["Attack +"] = "攻击力加成",
+	["Energy"] = "能量",
+	["Movespeed"] = "移动速度",
+	["Ability Rate"] = "技能触发率",
+	["Atomic Treat"] = "原子零食",
+	["Festive Bean"] = "节日豆",
+	["Honeysuckle"] = "金银花",
+	["Mythic Jelly"] = "神话果冻",
+	["Night Bell"] = "夜铃",
+	["Treat"] = "零食",
+	["Tickets"] = "票券",
+	["Micro-Converter"] = "微型转化器",
+	["Micro-Converters"] = "微型转化器",
+	["Cyan Decorative Border"] = "青色装饰边框",
+	["Sideways Spirit Bear"] = "侧身灵魂熊",
+	["Gummy Bear"] = "软糖熊",
+	["Beesmas"] = "蜜蜂节",
+	["Robo Bear"] = "机械熊",
+	["Smiley"] = "数字笑脸",
+	["BubbleBee"] = "气泡蜂",
+	["BuckoBee"] = "巴克蜂",
+	["CommanderBee"] = "指挥官蜂",
+	["DemoBee"] = "爆破蜂",
+	["ExhaustedBee"] = "疲惫蜂",
+	["FireBee"] = "火焰蜂",
+	["FrostyBee"] = "寒霜蜂",
+	["HoneyBee"] = "蜂蜜蜂",
+	["RageBee"] = "愤怒蜂",
+	["RileyBee"] = "莱利蜂",
+	["ShockedBee"] = "震惊蜂",
+	["BabyBee"] = "幼年蜂",
+	["CarpenterBee"] = "木匠蜂",
+	["DemonBee"] = "恶魔蜂",
+	["DiamondBee"] = "钻石蜂",
+	["LionBee"] = "狮子蜂",
+	["MusicBee"] = "音乐蜂",
+	["NinjaBee"] = "忍者蜂",
+	["ShyBee"] = "害羞蜂",
+	["BuoyantBee"] = "浮力蜂",
+	["FuzzyBee"] = "绒毛蜂",
+	["PreciseBee"] = "精准蜂",
+	["SpicyBee"] = "辣椒蜂",
+	["TadpoleBee"] = "蝌蚪蜂",
+	["VectorBee"] = "矢量蜂",
+	["BearBee"] = "熊蜂",
+	["CobaltBee"] = "钴蓝蜂",
+	["CrimsonBee"] = "绯红蜂",
+	["DigitalBee"] = "数字蜂",
+	["FestiveBee"] = "节日蜂",
+	["GummyBee"] = "软糖蜂",
+	["PhotonBee"] = "光子蜂",
+	["PuppyBee"] = "小狗蜂",
+	["TabbyBee"] = "虎斑蜂",
+	["ViciousBee"] = "凶恶蜂",
+	["WindyBee"] = "风之蜜蜂",
 }
 
-const function d(e)
-return c[e] or e
+const function Option(value: string): string
+	return c[value] or value
 end
 
-return {
-	Option = d,
-}
+const function Bee(value: string): string
+	return c[value .. "Bee"] or c[value] or value
+end
+
+const function Choice(id: string, value: string): string
+	if id == "config_select" or id == "profile_select" or id == "follow" and value ~= "None" then
+		return value
+	end
+	if id == "hive_rj_bee" then return Bee(value) end
+	return Option(value)
+end
+
+-- Pool IDs may contain a stale quantity. Always show the actual prize amount.
+const function Prize(name: string, prize): string
+	const base = name:gsub("%d+$", "")
+	const words = base:gsub("(%l)(%u)", "%1 %2")
+	const raw = if type(prize) == "table" then prize.Type else nil
+	const title = c[words] or (if base == "Gold" then "金蛋" else nil)
+		or (if type(raw) == "string" then c[raw] else nil) or name
+	const count = if type(prize) == "table" then prize.Amount else nil
+	return if type(count) == "number" and count > 1 then `{title} ×{count}` else title
+end
+
+return { Option = Option, Bee = Bee, Choice = Choice, Prize = Prize }

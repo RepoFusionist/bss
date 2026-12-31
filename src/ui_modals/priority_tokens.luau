@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const display = require("@s/utils/zhCN").Option
 const Config = require("@s/core/config")
 
 const ShowIf = require("@s/library/show_if")
@@ -42,9 +43,9 @@ const function create_buttons(parent: Instance, lists: typeof(folders[1].Lists))
 	end
 
 	-- stylua: ignore start
-	add("Enable All", function() return true end)
-	add("Disable All", function() return nil end)
-	add("Reset", function(default) return default end)
+	add("全选", function() return true end)
+	add("全不选", function() return nil end)
+	add("重置", function(default) return default end)
 	-- stylua: ignore end
 end
 
@@ -56,7 +57,7 @@ return function(library: Types.UI)
 	end
 
 	const saved = Config.State.priority_tokens
-	const modal = CreateModal(library.Screen, library.Main, "优先代币", Vector2.new(270, 200))
+	const modal = CreateModal(library.Screen, library.Main, "代币优先级", Vector2.new(300, 200))
 	modal_instance = modal.Instance
 
 	const box = modal.Box
@@ -65,9 +66,11 @@ return function(library: Types.UI)
 	const switches: { [GuiObject]: string } = {}
 	const updates: { [string]: (Types.ConfigValue) -> () } = {}
 
+	search.LayoutOrder = -1
 	for i, data in folders do
 		const folder = CreateFolder(nil, data.Title, box, nil, { Enabled = true })
 		folder.Instance.BackgroundColor3 = Utils.ModalTabsBackColor
+		folder.Instance.LayoutOrder = i
 		create_buttons(folder.Box, data.Lists)
 
 		for _, list in data.Lists do
@@ -76,7 +79,7 @@ return function(library: Types.UI)
 				const id = `priority_tokens_{name}`
 				const enabled = type(saved) == "table" and saved[name] == true
 
-				const switch = CreateSwitch(folder.Box, name, id, enabled, function(_id, value)
+				const switch = CreateSwitch(folder.Box, display(name), id, enabled, function(_id, value)
 					const updated = table.clone(Config.State.priority_tokens)
 					updated[name] = if value then true else nil
 					Config.Set("priority_tokens", updated)
@@ -87,13 +90,14 @@ return function(library: Types.UI)
 				end
 
 				updates[name] = Config.GetUpdateEvent(id)
-				switches[switch] = string.lower(name)
+				switches[switch] = string.lower(name .. " " .. display(name))
 			end
 		end
 	end
 
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		const text = string.lower(search.Text)
+		box.CanvasPosition = Vector2.zero
 
 		for switch, name in switches do
 			ShowIf.SetVisible(switch, string.find(name, text, 1, true) ~= nil, false)

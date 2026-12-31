@@ -68,14 +68,14 @@ end
 const function Confirm(mode: Mode): string
 	const names = Names(mode)
 	if #names == 0 then
-		return "No bees are selected. Use Select Bees first."
+		return "尚未选择蜜蜂，请先点击「选择蜜蜂」。"
 	end
 
 	const list = Core.Count(names)
 	if mode == "jelly" then
-		return `This replaces for good: {list}. Click again to start.`
+		return `将永久替换以下蜜蜂，{list}。再次点击开始。`
 	end
-	return `This feeds berries to: {list}. Click again to start.`
+	return `将给以下蜜蜂喂食浆果，{list}。再次点击开始。`
 end
 
 return {

@@ -180,9 +180,9 @@ const function SaveConfig(now: boolean?, force: boolean?): (boolean, string?)
 			if not ok and err then
 				const notify = State.Notify
 				if notify then
-					notify("Failed to save config", err, { Type = "error" })
+					notify("保存配置失败", err, { Type = "error" })
 				else
-					warn(`Failed to save config: {err}`)
+					warn(`保存配置失败: {err}`)
 				end
 			end
 		end)
@@ -202,9 +202,9 @@ const function run_action(id: string, value: ConfigValue?, old: ConfigValue?, lo
 	if not ok then
 		const notify = State.Notify
 		if notify then
-			notify(`Action Failed: {id}`, tostring(err), { Type = "error" })
+			notify(`操作失败（{id}）`, tostring(err), { Type = "error" })
 		else
-			warn(`Config action failed for {id}: {err}`)
+			warn(`配置操作失败（{id}）{err}`)
 		end
 	end
 end

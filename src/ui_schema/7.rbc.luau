@@ -1,9 +1,9 @@
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
 
-return UI.Tab("Robo Bear 挑战", "rbxassetid://113324128574355", {
-	UI.Folder("Robo Bear 挑战", {
-		UI.Switch("自动 Robo Bear 挑战（RBC）", "rbc_enabled", false),
+return UI.Tab("机械熊挑战", "rbxassetid://113324128574355", {
+	UI.Folder("机械熊挑战", {
+		UI.Switch("自动 机械熊挑战（RBC）", "rbc_enabled", false),
 		UI.Dropdown("预设", "rbc_preset", {
 			"Blue",
 			"Red",
@@ -23,7 +23,7 @@ return UI.Tab("Robo Bear 挑战", "rbxassetid://113324128574355", {
 			{ Tooltip = "适合想手动进行下一轮时使用" }
 		),
 		UI.Slider("最小轮次", "rbc_disable_at_round_min", 4, 25, 15),
-		UI.Switch("自动购买 Robo 通行证", "rbc_buy_pass", false),
+		UI.Switch("自动购买 机械熊通行证", "rbc_buy_pass", false),
 		UI.Slider("购买冷却（分钟）", "rbc_pass_cooldown", 0, 120, 0),
 		UI.Switch("维持 10 层精准", "rbc_precise", false, { Remote = true }),
 		UI.Slider("最小轮次（精准）", "rbc_precise_min", 1, 15, 5),
@@ -32,7 +32,7 @@ return UI.Tab("Robo Bear 挑战", "rbxassetid://113324128574355", {
 		UI.Switch("击杀金色齿轮割草机", "rbc_gold_cog", true),
 		UI.Slider("最大轮次（金色齿轮）", "rbc_gold_cog_max", 1, 22, 6),
 		UI.Switch("自动使用材料", "rbc_materials", false),
-		UI.Button("配置材料（RBC）", "rbc_materials_open"),
+		UI.Button("配置材料使用间隔（RBC）", "rbc_materials_open"),
 		UI.Button("配置蜜蜂优先级", "rbc_beepriority_open"),
 	}, { Enabled = true }),
 
@@ -68,8 +68,8 @@ return UI.Tab("Robo Bear 挑战", "rbxassetid://113324128574355", {
 			{ Field = true, Start = "None", Width = 250, Values = Field.ListWhite }
 		),
 		UI.Dropdown("粘液方式", "rbc_goo_method", { "Passive", "Gumdrops" }, "Gumdrops"),
-		UI.Switch("自动主页任务", "rbc_homepage", false),
-		UI.Slider("最小等级（主页任务）", "rbc_homepage_min", 1, 10, 1),
+		UI.Switch("优先升级「主页」", "rbc_homepage", false),
+		UI.Slider("「主页」目标等级", "rbc_homepage_min", 1, 10, 1),
 		UI.Switch("选择齿轮奖励最多的任务", "rbc_highest_cog", false),
 		UI.Switch("允许转化类任务", "rbc_cog_convert", false, { Indent = true }),
 		UI.Slider("齿轮任务最大轮次", "rbc_cog_max_round", 1, 15, 9),
@@ -82,8 +82,8 @@ return UI.Tab("Robo Bear 挑战", "rbxassetid://113324128574355", {
 		UI.Switch("购买齿轮升级", "rbc_cog_upgrades", true),
 		UI.Switch("购买后重抽", "rbc_reroll_upgrades", false),
 		UI.Slider("最大重抽次数（升级）", "rbc_reroll_upgrades_max", 0, 5, 2),
-		UI.Switch("购买自定义升级", "rbc_upgrades", false),
-		UI.Button("配置升级", "rbc_upgrades_open"),
+		UI.Switch("按预设颜色选花粉加成", "rbc_upgrades", false),
+		UI.Button("配置升级规则", "rbc_upgrades_open"),
 	}, { Right = true }),
 
 	UI.Folder("装备设置", {

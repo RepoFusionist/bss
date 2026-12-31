@@ -13,7 +13,7 @@ const OWN_ID = tostring(Player.UserId)
 -- stylua: ignore
 if not isfile(`atlas/{DEFAULT}.json`) then
 	const ok, err = Config.WriteConfig(DEFAULT, "{}")
-	if not ok then warn(`Failed to create default config: {err}`) end
+	if not ok then warn(`创建默认配置失败，{err}`) end
 end
 
 type AutoloadMap = { [string]: { string }? }
@@ -64,7 +64,7 @@ if not own_entry or own_entry[2] ~= Player.Name or alias then
 	if not load_error then
 		-- stylua: ignore start
 		const ok, err = save_autoload_file(autoload_map)
-		if not ok then warn(`Failed to save autoload map: {err}`) end
+		if not ok then warn(`保存自动加载设置失败，{err}`) end
 	end
 end
 
@@ -96,15 +96,15 @@ end
 
 const function Add(username: string): (boolean, string?)
 	if username == "" then
-		return false, "Username cannot be empty"
+		return false, "用户名不能为空"
 	elseif username == Player.Name then
-		return false, "Cannot add your own username"
+		return false, "不能添加自己的用户名"
 	elseif autoload_map[username] then
-		return false, "Username already added"
+		return false, "此用户名已添加"
 	else
 		for _, data in autoload_map do
 			if data[2] == username then
-				return false, "Username already added"
+				return false, "此用户名已添加"
 			end
 		end
 	end
@@ -129,7 +129,7 @@ const function Delete(): (boolean, string?)
 	const index = selected_profile.UserId or selected_profile.Username
 
 	if index == OWN_ID then
-		return false, "Cannot delete your own autoload profile"
+		return false, "不能删除自己的自动加载档案"
 	end
 
 	-- stylua: ignore start
@@ -159,7 +159,7 @@ const function Select(username: string): (boolean, string?)
 		end
 	end
 
-	return false, `Autoload not found for {username}`
+	return false, `没有找到 {username} 的自动加载档案`
 end
 
 const function Set(): (boolean, string?)
@@ -188,14 +188,14 @@ const function LoadPlayerConfig(load_config: (string) -> (boolean, string?)): st
 		State.SelectedProfile.Autoload = config
 		State.SelectedConfig = config
 	else
-		load_error = load_error or `Failed to load autoload config "{config}": {err}`
+		load_error = load_error or `无法自动加载配置 "{config}": {err}`
 		const ok2, err2 = load_config(DEFAULT)
 
 		if ok2 then
 			State.SelectedConfig = DEFAULT
 			State.SelectedProfile.Autoload = DEFAULT
 		else
-			warn(`Failed to load default config: {err2}`)
+			warn(`加载默认配置失败，{err2}`)
 		end
 	end
 
@@ -222,7 +222,7 @@ const function Redirect(name: string, replacement: string): (boolean, string?)
 
 	if updated then
 		if not isfile(`atlas/{replacement}.json`) then
-			return false, "Cannot redirect to a missing config"
+			return false, "目标配置不存在，无法更改关联"
 		end
 
 		-- stylua: ignore start
@@ -246,7 +246,7 @@ const function Redirect(name: string, replacement: string): (boolean, string?)
 		selected.Autoload = replacement
 	end
 
-	return ok, if ok then nil else `Failed to delete config file: {err}`
+	return ok, if ok then nil else `删除配置文件失败，{err}`
 end
 
 return {

@@ -89,7 +89,7 @@ return function(parent: ScreenGui): Notify
 					const ok, err = pcall(action.Callback)
 
 					if not ok then
-						notify("操作失败", `Notification action failed: {err}`, { Type = "error" })
+						notify("操作失败", `无法执行通知操作，{err}`, { Type = "error" })
 					end
 				end)
 			end

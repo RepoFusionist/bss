@@ -6,6 +6,7 @@ const Remotes = require("@s/remotes")
 const GameTypes = Remotes.MemoryMatchGameTypes
 const StickerTypes = Remotes.StickerTypes
 
+const Prize = require("@s/utils/zhCN").Prize
 const Titles = require("@s/utils/constants/memory_match")
 const ShowIf = require("@s/library/show_if")
 const Utils = require("@s/library/utils")
@@ -98,6 +99,10 @@ return function(library: Types.UI, mode: ("blacklist" | "rare")?)
 
 		for _, pool in data.Pool do
 			const item_name = pool.Name
+			if type(item_name) ~= "string" or item_entries[item_name] then continue end
+			const prize = if type(pool.Prize) == "table" then pool.Prize else {}
+			const prizeType = if type(prize.Type) == "string" then prize.Type else ""
+			const title = Prize(item_name, prize)
 			const item_id = `{id}_{item_name}`
 			const saved_val = if type(saved) == "table" then saved[item_name] else nil
 			const initial_prio = if is_rare and type(saved_val) == "number"
@@ -110,13 +115,12 @@ return function(library: Types.UI, mode: ("blacklist" | "rare")?)
 			const entry: ItemEntry = {
 				Switch = nil :: any,
 				Slider = nil,
-				SearchName = require("@s/utils/zhCN").Option(item_name) .. string.lower(item_name) .. string.lower(pool.Prize.Type) .. string.lower(name),
+				SearchName = string.lower(table.concat({ title, item_name, prizeType, display_name, name }, " ")),
 				Enabled = enabled,
 			}
 
-			const switch = CreateSwitch(folder_box, require("@s/utils/zhCN").Option(item_name), item_id, enabled, function(_id, value)
+			const switch = CreateSwitch(folder_box, title, item_id, enabled, function(_id, value)
 				const config = Config.Values[id]
-
 
 				const updated = if type(config) == "table" then table.clone(config) else {}
 				if is_rare then
@@ -136,9 +140,9 @@ return function(library: Types.UI, mode: ("blacklist" | "rare")?)
 
 			entry.Switch = switch
 
-			const cat = pool.Prize.Category
-			const sticker_type = if cat == "Sticker" then StickerTypes[pool.Prize.Type :: any] else nil
-			const egg_decal = if cat == "Eggs" then EggTypes:FindFirstChild(pool.Prize.Type .. "Icon") else nil
+			const cat = prize.Category
+			const sticker_type = if cat == "Sticker" then StickerTypes[prizeType :: any] else nil
+			const egg_decal = if cat == "Eggs" then EggTypes:FindFirstChild(prizeType .. "Icon") else nil
 
 			const image = if sticker_type
 				then sticker_type.Image
@@ -163,7 +167,6 @@ return function(library: Types.UI, mode: ("blacklist" | "rare")?)
 
 						if entry.Enabled then
 							const config = Config.Values[id]
-
 
 							const updated = if type(config) == "table" then table.clone(config) else {}
 							updated[item_name] = value
@@ -222,6 +225,7 @@ return function(library: Types.UI, mode: ("blacklist" | "rare")?)
 
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		query = string.lower(search.Text)
+		box.CanvasPosition = Vector2.zero
 
 		for _, entry in all_entries do
 			const visible = matches_query(entry)

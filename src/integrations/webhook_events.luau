@@ -1,4 +1,5 @@
 const Config = require("@s/core/config")
+const State = require("@s/state")
 const MAX_ENTRIES = 40
 const MAX_FIELD = 1000
 const MAX_MESSAGE = 400
@@ -72,7 +73,7 @@ const function enabled(category: string): boolean
 end
 
 const function Record(category: string, message: unknown)
-	if not Config.State.webhook or not enabled(category) then
+	if State.Paused or not Config.State.webhook or not enabled(category) then
 		return
 	end
 	if category == "console" and type(message) == "string" then
@@ -103,7 +104,7 @@ const function Record(category: string, message: unknown)
 end
 
 const function Stat(key: string, amount: number?)
-	if not Config.State.webhook or not labels[key] then
+	if State.Paused or not Config.State.webhook or not labels[key] then
 		return
 	end
 	if amount ~= nil and (type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount >= math.huge) then

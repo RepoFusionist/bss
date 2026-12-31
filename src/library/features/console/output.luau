@@ -114,7 +114,7 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		if ok then
 			notify("控制台", "控制台输出已复制", { Type = "success" })
 		else
-			notify("控制台", `Copy failed: {err}`, { Type = "error" })
+			notify("控制台", `复制失败，{err}`, { Type = "error" })
 		end
 	end
 

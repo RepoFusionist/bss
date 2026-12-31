@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
+const State = require("@s/state")
 const Remotes = require("@s/remotes")
 const Rules = require("@s/features/amulet_rules")
 
@@ -9,6 +10,8 @@ local offer_id = 0
 const handled: { [string]: { Key: string, At: number } } = {}
 
 const function respond(group, reward: Types.AmuletData, decision: boolean?)
+	if State.Paused or State.Active == false then return end
+	const epoch = State.PauseEpoch
 	if decision == nil then
 		offer_id += 1
 		return
@@ -36,13 +39,14 @@ const function respond(group, reward: Types.AmuletData, decision: boolean?)
 		Config.RunAction("star_amulet_refresh")
 	end
 	task.delay(0.1, function()
-		if id == offer_id then
+		if id == offer_id and not State.Paused and State.Active ~= false and epoch == State.PauseEpoch then
 			Remotes.RewardsPopUp.Close()
 		end
 	end)
 end
 
 const function Offer(rewards: { Types.AmuletData }, amulets: { [string]: Types.AmuletData? }?)
+	if State.Paused or State.Active == false then return end
 	const group, reward, decision = Rules.Offer(rewards, amulets or Remotes.Cache().Amulets)
 	if not group or not reward then
 		offer_id += 1

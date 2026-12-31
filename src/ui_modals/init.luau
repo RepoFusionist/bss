@@ -11,6 +11,8 @@ return {
 	BearPriorities = CreateOrder("任务角色优先级", "quest_bear_order", require("@s/utils/bear_priorities")),
 
 	Hive = require("@s/ui_modals/hive"),
+	RBC = require("@s/ui_modals/rbc"),
+	Shop = require("@s/ui_modals/shop"),
 	Materials = require("@s/ui_modals/materials"),
 	MemoryMatch = require("@s/ui_modals/memory_match"),
 	Stickers = require("@s/ui_modals/stickers"),

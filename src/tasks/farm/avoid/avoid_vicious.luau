@@ -12,7 +12,7 @@ const RunService = require("@s/services").RunService
 -- movement, and keep steering until we clear the spike plus its safety margin.
 Listeners.Add("viciousSpikes", RunService.PreSimulation:Connect(function()
 	const vicious = Items.Vicious
-	if not vicious or not State.Active or not Settings.autofarm or not next(Items.Avoid) then return end
+	if State.Paused or not vicious or not State.Active or not Settings.autofarm or not next(Items.Avoid) then return end
 	const root, humanoid = State.Root, State.Humanoid
 	if not root or not humanoid or humanoid.Health <= 0 or humanoid.Sit then return end
 	const pos = root.Position

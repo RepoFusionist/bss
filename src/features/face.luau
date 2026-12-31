@@ -38,6 +38,7 @@ const function face()
 	local shiftlock_cooldown = 0
 
 	while RunService.Heartbeat:Wait() do
+		if State.Paused then continue end
 		if State.Status == "farm" then
 			State.StopDig = nil
 

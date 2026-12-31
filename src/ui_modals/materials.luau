@@ -4,6 +4,7 @@ const Materials = require("@s/features/materials")
 const Folders = require("@s/ui_modals/schema/materials").Children
 const EggTypes = require("@s/services").ReplicatedStorage.EggTypes
 
+const CreateLabel = require("@s/library/elements/label")
 const CreateModal = require("@s/library/elements/modal")
 const CreateSlider = require("@s/library/elements/slider")
 const CreateSwitch = require("@s/library/elements/switch")
@@ -13,24 +14,36 @@ const AddListLayout = Utils.AddListLayout
 
 const GAP = 4
 local modal_instance: Frame?
+local challenge = false
 
 const function set_value(id: string, value: Types.ConfigValue, silent: boolean?)
 	Config.Set(id, value, silent)
 end
 
-return function(library: Types.UI)
+return function(library: Types.UI, rbc: boolean?)
 	if modal_instance then
 		modal_instance:Destroy()
 		modal_instance = nil
-		return
+		if challenge == (rbc == true) then return end
 	end
-
-	const modal = CreateModal(library.Screen, library.Main, "材料")
+	challenge = rbc == true
+	const modal = CreateModal(library.Screen, library.Main, if rbc then "机械熊物品使用间隔" else "物品使用间隔")
 	modal_instance = modal.Instance
 
 	const box = modal.Box
 	const search = box.TextBox
 
+	search.PlaceholderText = "搜索物品（中英文）"
+	const key = if rbc then "rbc_materials" else "materials"
+	const id = "interval_modal_" .. key
+	CreateSwitch(box, if rbc then "挑战中自动使用材料" else "自动使用材料", id, Config.Values[key] == true, function(_, value)
+		Config.Set(key, value)
+	end)
+	const update = Config.GetUpdateEvent(id)
+	if update then modal.Instance.Destroying:Once(Config.Subscribe(key, update)) end
+	const note = CreateLabel(box, "定时使用需开启上方总开关、目标物品和「间隔后使用」。普通采集与机械熊挑战共用各物品的间隔。")
+	note.TextWrapped = true
+	note.AutomaticSize = Enum.AutomaticSize.Y
 	const groups = {}
 
 	for i, folder in Folders do
@@ -92,6 +105,7 @@ return function(library: Types.UI)
 
 	search:GetPropertyChangedSignal("Text"):Connect(function()
 		const text = string.lower(search.Text)
+		box.CanvasPosition = Vector2.zero
 		local first = true
 
 		for _, group in groups do
@@ -106,6 +120,6 @@ return function(library: Types.UI)
 	end)
 
 	modal.Instance.Destroying:Once(function()
-		modal_instance = nil
+		if modal_instance == modal.Instance then modal_instance = nil end
 	end)
 end

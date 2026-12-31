@@ -1,6 +1,7 @@
 const Items = require("@s/listeners/state").Items
 const Listeners = require("@s/core/listeners")
 const Tasks = require("@s/core/tasks")
+const State = require("@s/state")
 
 const Services = require("@s/services")
 const Player = Services.LocalPlayer
@@ -19,6 +20,7 @@ const expire_buckets = {
 
 -- stylua: ignore
 Listeners.Add("antiafk", Player.Idled:Connect(function()
+	if State.Paused or not State.Active then return end
 	Services.VirtualUser:ClickButton2(Vector2.new())
 end))
 

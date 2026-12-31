@@ -26,7 +26,18 @@ const function lock_button(): GuiButton?
 	return if button and button:IsA("GuiButton") then button else nil
 end
 
+local ownsLock = false
+const function Release()
+	-- Only release a lock acquired by Atlas, never a player's existing lock.
+	if not ownsLock then return end
+	ownsLock = false
+	if not is_enabled() then return end
+	const button = lock_button()
+	if button then firesignal(button.MouseButton1Click) end
+end
+
 const function ShiftLock(enabled: boolean): boolean
+	if State.Paused then return false end
 	if enabled == is_enabled() then
 		return true
 	end
@@ -47,7 +58,8 @@ const function ShiftLock(enabled: boolean): boolean
 		end
 	end
 
-	if button then
+	if button and not State.Paused then
+		ownsLock = enabled
 		firesignal(button.MouseButton1Click)
 		return true
 	end
@@ -57,4 +69,5 @@ end
 
 return {
 	ShiftLock = ShiftLock,
+	Release = Release,
 }

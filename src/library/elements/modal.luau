@@ -40,7 +40,7 @@ const function clone_modal()
 		const search = Instance.new("TextBox")
 		search.BackgroundColor3 = Utils.ObjectColor
 		search.BorderSizePixel = 0
-		search.ClearTextOnFocus = true
+		search.ClearTextOnFocus = false
 		search.Font = Enum.Font.GothamBold
 		search.TextColor3 = Color3.new(1, 1, 1)
 		search.TextSize = 13
@@ -87,7 +87,7 @@ return function(parent: ScreenGui, main_window: GuiObject?, title: string, min_s
 	main.Position = UDim2.fromOffset(math.clamp(x, 0, math.max(0, viewport.X - width)), math.clamp(y, 0, math.max(0, viewport.Y - height)))
 	main.Parent = parent
 
-	const close_btn = CreateBarButton(window.Bar, "Close", UDim2.new(1, -90, 0, 3.5))
+	const close_btn = CreateBarButton(window.Bar, "关闭", UDim2.new(1, -90, 0, 3.5))
 	close_btn.Activated:Once(function()
 		main:Destroy()
 	end)

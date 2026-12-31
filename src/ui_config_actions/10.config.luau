@@ -14,8 +14,8 @@ const function update_config_labels()
 	const profile_current = GetUpdateEvent("profile_current")
 
 	if loaded and profile_current then
-		loaded(`Loaded config: {State.ActiveConfig}`)
-		profile_current(`Config to autoload: {State.SelectedProfile.Autoload}`)
+		loaded(`已加载配置　{State.ActiveConfig}`)
+		profile_current(`自动加载配置　{State.SelectedProfile.Autoload}`)
 	end
 end
 
@@ -84,57 +84,57 @@ OnChange("config_select", function(value)
 	end
 end)
 
-register_action("config_load", "Config Loaded", function()
+register_action("config_load", "配置已加载", function()
 	return Utils.LoadConfig(State.SelectedConfig)
 end, {
 	Message = function()
-		return `Loaded config: {State.ActiveConfig}`
+		return `已加载配置　{State.ActiveConfig}`
 	end,
 })
 
-register_action("config_duplicate", "Config Duplicated", function()
+register_action("config_duplicate", "配置已复制", function()
 	return Utils.DuplicateConfig(State.SelectedConfig)
 end, { CloseDropdown = "config_select" })
 
-register_action("config_save", "Config Saved", function()
+register_action("config_save", "配置已保存", function()
 	return Utils.SaveToConfig(State.SelectedConfig)
 end, {
 	Message = function()
-		return `Saved to config: {State.SelectedConfig}`
+		return `已保存到配置　{State.SelectedConfig}`
 	end,
 })
 
-register_action("config_delete", "Config Deleted", function()
+register_action("config_delete", "配置已删除", function()
 	return Utils.DeleteConfig(State.SelectedConfig)
-end, { Message = "Deleted config", CloseDropdown = "config_select" })
+end, { Message = "已删除所选配置", CloseDropdown = "config_select" })
 
-register_input_action("config_create", "Config Created", Utils.CreateConfig, { CloseDropdown = "config_select" })
+register_input_action("config_create", "配置已创建", Utils.CreateConfig, { CloseDropdown = "config_select" })
 
-register_input_action("config_rename", "Config Renamed", function(value)
+register_input_action("config_rename", "配置已重命名", function(value)
 	return Utils.RenameConfig(State.SelectedConfig, value)
 end, { CloseDropdown = "config_select" })
 
-register_action("config_export", "Config Exported", function()
+register_action("config_export", "配置已导出", function()
 	setclipboard(Config.Export())
 	return true, nil
-end, { Message = "Copied config to clipboard", SkipRefresh = true })
+end, { Message = "已复制配置到剪贴板", SkipRefresh = true })
 
-register_input_action("config_import", "Config Imported", function(value)
+register_input_action("config_import", "配置已导入", function(value)
 	return Utils.ImportJSON(value)
 end, {
-	Message = "Imported config from JSON",
+	Message = "已从 JSON 导入配置",
 	SkipRefresh = true,
 })
 
-register_input_action("profile_select", "Profile Selected", Autoload.Select)
-register_input_action("profile_add", "Profile Added", Autoload.Add, { CloseDropdown = "profile_select" })
-register_action("profile_set", "Profile Set", Autoload.Set, { Message = "Set config for profile" })
+register_input_action("profile_select", "档案已选择", Autoload.Select)
+register_input_action("profile_add", "档案已添加", Autoload.Add, { CloseDropdown = "profile_select" })
+register_action("profile_set", "档案已设置", Autoload.Set, { Message = "已为该档案设置配置" })
 
 register_action(
 	"profile_delete",
-	"Profile Deleted",
+	"档案已删除",
 	Autoload.Delete,
-	{ Message = "Deleted autoload profile", CloseDropdown = "profile_select" }
+	{ Message = "已删除自动加载档案", CloseDropdown = "profile_select" }
 )
 
 return update_config_labels

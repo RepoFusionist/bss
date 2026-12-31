@@ -19,7 +19,7 @@ return function(title: string, options: Types.SwitchOptions?): boolean
 		--todo hive features
 		--[[ const bees = Config.State.hive_bee
 		if type(bees) ~= "table" or not next(bees) then
-			message = "No bee selected"
+			message = "尚未选择蜜蜂"
 		end ]]
 	elseif options.Group then
 		local joined
@@ -32,7 +32,7 @@ return function(title: string, options: Types.SwitchOptions?): boolean
 		end
 
 		if not joined then
-			message = "You must join the bss group"
+			message = "请先加入蜂群模拟器的游戏群组"
 		end
 	end
 

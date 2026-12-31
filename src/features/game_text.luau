@@ -1,5 +1,6 @@
 -- Display localized text on the game GUI. Game logic still reads the original Text.
 local Config, services = require("@s/core/config"), require("@s/services")
+local runtime = require("@s/state")
 local option = require("@s/utils/zhCN").Option
 local terms = {
     ["bee swarm simulator"]="蜂群模拟器", ["bee swarm"]="蜂群", ["bee"]="蜜蜂", ["bees"]="蜜蜂",
@@ -200,7 +201,7 @@ local function start(screen)
     local waiting,cache,cacheOrder={},{},{}
     local nextTry, generation, inFlight, serviceState=0,0,false,""
     local function online()
-        return not disposed and bound~=nil and Config.State.bss_translate and Config.State.bss_translate_online
+        return not runtime.Paused and not disposed and bound~=nil and Config.State.bss_translate and Config.State.bss_translate_online
     end
     local function status()
         local update = Config.GetUpdateEvent("bss_translate_status")
@@ -236,12 +237,21 @@ local function start(screen)
             if result then r.remote=result enqueue(chosen) end
         end
         if cache[text]~=nil then deliver(cache[text]) return end
-        local epoch, original=generation,r.original
+        local epoch, original, pauseEpoch=generation,r.original,runtime.PauseEpoch
         inFlight=true
         nextTry=now+1.25
         task.spawn(function()
+            if runtime.Paused or pauseEpoch~=runtime.PauseEpoch then
+                inFlight=false
+                if records[chosen]==r and r.original==original then waiting[chosen]=r end
+                return
+            end
             local ok,result,backoff=pcall(request,text)
             inFlight=false
+            if pauseEpoch~=runtime.PauseEpoch then
+                if records[chosen]==r and r.original==original then waiting[chosen]=r end
+                return
+            end
             if epoch~=generation or not online() then return end
             if not ok or backoff>0 then
                 local delay=if ok then backoff else 30
@@ -362,7 +372,7 @@ local function start(screen)
         bound=nil
     end
     local function bind()
-        local gui=if not disposed and Config.State.bss_translate then pg:FindFirstChild("ScreenGui") else nil
+        local gui=if not runtime.Paused and not disposed and Config.State.bss_translate then pg:FindFirstChild("ScreenGui") else nil
         if gui~=bound then
             unbind()
             if gui and gui~=screen then
@@ -400,8 +410,15 @@ local function start(screen)
     local added=pg.ChildAdded:Connect(function(child) if child.Name=="ScreenGui" then bind() end end)
     local removed=pg.ChildRemoved:Connect(function(child) if child==bound then bind() end end)
     local last=0
+    local paused=false
     local heartbeat=services.RunService.Heartbeat:Connect(function()
-        if not bound or disposed then return end
+        if disposed then return end
+        if runtime.Paused then
+            if not paused then paused=true unbind() end
+            return
+        end
+        if paused then paused=false bind() end
+        if not bound then return end
         local limit=math.min(#queue,head+31)
         while head<=limit do
             local node=queue[head]

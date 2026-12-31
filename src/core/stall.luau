@@ -21,7 +21,7 @@ const function Blocked(name: string): boolean
 end
 
 const function check(restart: () -> ())
-	if not StateConfig.autofarm or not StateConfig.stuck_recovery then
+	if State.Paused or not StateConfig.autofarm or not StateConfig.stuck_recovery then
 		tracker.Clear()
 		return
 	end
@@ -60,6 +60,7 @@ end
 
 const function Start(restart: () -> ())
 	Tasks.Add("stall", function()
+		tracker.Clear()
 		while State.Active do
 			check(restart)
 			task.wait(CHECK_SECONDS)

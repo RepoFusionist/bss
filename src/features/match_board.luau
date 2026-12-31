@@ -1,5 +1,6 @@
 -- One session per visible Memory Match board. Never change the game's input flags.
 local services, config = require("@s/services"), require("@s/core/config").Values
+local state = require("@s/state")
 local player = services.LocalPlayer
 local screen, current, restoreScreen
 
@@ -40,6 +41,15 @@ end
 local function update()
     local frame, grid, gui = findBoard()
     if current and current.frame == frame and current.grid == grid then
+        if state.Paused then
+            current.pausedAt = current.pausedAt or os.clock()
+        elseif current.pausedAt then
+            local elapsed = os.clock() - current.pausedAt
+            current.started += elapsed
+            if current.progress then current.progress += elapsed end
+            if current.pending then current.pending.at += elapsed end
+            current.readyAt, current.pausedAt = nil, nil
+        end
         if current.done or (current.failed and not current.manual and os.clock() - current.failed >= 15) or not gui.Enabled then
             restore()
         elseif screen.Enabled then
@@ -50,7 +60,8 @@ local function update()
     end
     close()
     if not frame then return end
-    local session = {frame=frame, grid=grid, links={}, started=os.clock(), manual=false}
+    local session = {frame=frame, grid=grid, links={}, started=os.clock(), manual=false,
+        pausedAt=if state.Paused then os.clock() else nil}
     current = session
     -- Keep the previous visibility of the window, console, modals and mobile toggle.
     if gui.Enabled and screen.Enabled then
@@ -91,8 +102,10 @@ local function start(atlasScreen)
 end
 
 local function handle(play, context)
+    if state.Paused then return false end
     local session = current
     if not session then return true end
+    if session.pausedAt then return false end
     if session.done then return true end
     if context.Cancelled or session.manual or config.memorymatch_autoplay == false then return false end
     local now = os.clock()

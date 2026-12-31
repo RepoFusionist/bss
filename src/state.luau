@@ -99,6 +99,8 @@ export type Context = {
 export type State = {
 	read Context: Types.Context,
 	Active: boolean,
+	Paused: boolean,
+	PauseEpoch: number,
 	Bees: number,
 
 	Character: Model,
@@ -139,6 +141,8 @@ const root = character:WaitForChild("HumanoidRootPart") :: RootPart
 const State: State = {
 	Context = {},
 	Active = true,
+	Paused = false,
+	PauseEpoch = 0,
 	Bees = 0,
 
 	Character = character,

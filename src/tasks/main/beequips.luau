@@ -16,6 +16,7 @@ const RETRY_TIME = 300
 const MAX_NAMES = 6
 
 local next_check = 0
+local warning_epoch = State.PauseEpoch
 const found_at: { [string]: number? } = {}
 const retry_at: { [string]: number? } = {}
 const warnings: { () -> () } = {}
@@ -87,6 +88,12 @@ end
 
 Manager.Add("beequips", function(context)
 	const now = os.clock()
+	if warning_epoch ~= State.PauseEpoch then
+		-- Time away from the controls is not time to confirm a deletion.
+		warning_epoch = State.PauseEpoch
+		dismiss_warnings()
+		table.clear(found_at)
+	end
 	if now < next_check then
 		return true
 	end

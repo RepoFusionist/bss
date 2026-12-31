@@ -1,4 +1,5 @@
 const Config = require("@s/core/config")
+const State = require("@s/state")
 const Listeners = require("@s/core/listeners")
 const Remotes = require("@s/remotes")
 const Amulets = require("@s/features/amulet_rules")
@@ -18,6 +19,8 @@ const function click(button: GuiButton)
 end
 
 const function prompt()
+	if State.Paused or State.Active == false then return end
+	const epoch = State.PauseEpoch
 	if not Question.Visible or not Config.State.star_amulet or not Amulets.Pending(os.clock()) then
 		return
 	end
@@ -26,6 +29,7 @@ const function prompt()
 		return
 	end
 	task.delay(0.3, function()
+		if State.Paused or State.Active == false or epoch ~= State.PauseEpoch then return end
 		if not Question.Visible or not Config.State.star_amulet or not Amulets.Pending(os.clock()) then
 			return
 		end

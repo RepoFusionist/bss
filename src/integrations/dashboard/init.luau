@@ -20,8 +20,8 @@ const REFRESH_SECONDS = 30
 
 -- Only the player can fix these, everything else can go away on its own
 const PROBLEMS: { [number]: string? } = {
-	[401] = "The API key is wrong. Copy it again from the dashboard.",
-	[403] = "This account can't be added. Your dashboard may be full.",
+	[401] = "API 密钥无效，请从仪表盘重新复制。",
+	[403] = "无法添加此账号，请检查仪表盘的账号数量是否已达上限。",
 }
 
 local socket: typeof(WebSocket.connect(nil :: any))?
@@ -31,7 +31,7 @@ local told_problem = false
 
 const function send(message: { [string]: unknown })
 	const ok, err = pcall(function()
-		if socket then
+		if socket and not State.Paused then
 			socket:Send(HttpService:JSONEncode(message))
 		end
 	end)
@@ -63,7 +63,7 @@ end
 
 const function on_message(text: string)
 	-- stylua: ignore start
-	if not State.Active then return end
+	if State.Paused or not State.Active then return end
 
 	const ok, command = pcall(HttpService.JSONDecode, HttpService, text)
 	if not ok or type(command) ~= "table" or type(command.data) ~= "table" then return end
@@ -77,7 +77,7 @@ const function on_message(text: string)
 	elseif command.type == "press_button" then
 		status, message = Menu.Press(data.id)
 	else
-		status, message = "error", "This version of Atlas does not support that"
+		status, message = "error", "当前版本的 Atlas 暂不支持此操作。"
 	end
 
 	-- Before the reply, so that the dashboard already has the new values when it gets it
@@ -86,6 +86,7 @@ const function on_message(text: string)
 end
 
 const function connect(): boolean
+	const epoch = State.PauseEpoch
 	const console = assert(State.Console)
 
 	-- The dashboard only shows accounts that were added to it
@@ -102,12 +103,13 @@ const function connect(): boolean
 		}),
 	}, "Failed to add account to dashboard:")
 
+	if State.Paused or not State.Active or epoch ~= State.PauseEpoch then return false end
 	if not account then
 		const problem = if status then PROBLEMS[status] else nil
 
 		if problem and not told_problem then
 			const notify = assert(State.Notify)
-			notify("Dashboard", problem, { Type = "error" })
+			notify("仪表盘", problem, { Type = "error" })
 			told_problem = true
 		end
 		return false
@@ -116,6 +118,10 @@ const function connect(): boolean
 	const path = `{Player.UserId}?api_key={HttpService:UrlEncode(current_key)}`
 	const ok, result = pcall(WebSocket.connect, GetUrl(path, "dashboard_websocket"))
 
+	if State.Paused or not State.Active or epoch ~= State.PauseEpoch then
+		if ok and result then pcall(result.Close, result) end
+		return false
+	end
 	if not ok then
 		-- The error can have the url in it
 		const err = string.gsub(tostring(result), "api_key=[^%s&]+", "api_key=?")
@@ -124,7 +130,9 @@ const function connect(): boolean
 	end
 
 	socket = result
-	result.OnMessage:Connect(on_message)
+	result.OnMessage:Connect(function(text)
+		if socket == result and epoch == State.PauseEpoch then on_message(text) end
+	end)
 
 	result.OnClose:Connect(function()
 		if socket == result then
@@ -179,7 +187,7 @@ end
 const function refresh()
 	const key = if StateConfig.dashboard then string.match(StateConfig.dashboard_key, "^%s*(.-)%s*$") or "" else ""
 
-	if key ~= current_key and State.Active then
+	if key ~= current_key and State.Active and not State.Paused then
 		Close()
 		current_key = key
 		told_problem = false
