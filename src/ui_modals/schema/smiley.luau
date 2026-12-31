@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const UI = require("@s/ui_schema/builder")
+const Display = require("@s/utils/zhCN").Option
 const Smiley = require("@s/utils/constants/smiley")
 
 const folders: { Types.SchemaFolder } = {}
@@ -10,7 +11,7 @@ for _, condition in Smiley do
 	const value = condition.value
 
 	const controls: { Types.SchemaItem? } = {
-		UI.Switch(title, prefix .. value, false),
+		UI.Switch(Display(title), prefix .. value, false),
 	}
 
 	if condition.max then
@@ -25,7 +26,7 @@ for _, condition in Smiley do
 		}))
 	end
 
-	table.insert(folders, UI.Folder(title, controls))
+	table.insert(folders, UI.Folder(Display(title), controls))
 end
 
 return UI.Tab("笑脸条件", "", folders, "smiley_open")

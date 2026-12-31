@@ -69,9 +69,10 @@ return UI.Tab("战斗", "rbxassetid://10734975692", {
 		UI.Switch("自动击杀隧道熊", "tunnel_bear", false),
 		UI.Switch("自动击杀甲虫王", "king_beetle", false),
 		UI.Switch("自动甲虫王护符", "amulet_kb", false, {
-			Tooltip = "新护符转化率更高时才替换，否则保留旧护符。",
+			Tooltip = "有筛选条件时要求全部满足。未设置条件时优先比较转化率，转化率相同则比较属性总值。",
 		}),
 		UI.Switch("自动保留旧护符", "amulet_kb_old", false),
+		UI.Button("配置甲虫王护符", "amulet_kb_open"),
 	}),
 
 	UI.Folder("怪物", {

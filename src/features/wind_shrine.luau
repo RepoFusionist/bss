@@ -77,7 +77,7 @@ const function Donate(): boolean
 	end
 
 	const console = assert(State.Console)
-	console.Status(nil, "Donating", amount, display_name, "to Wind Shrine")
+	console.Status(nil, "向风之神殿捐赠", amount, if item == VIAL then "云瓶" else display_name)
 	Remotes.Event.WindShrineDonation(item, amount)
 	Remotes.Event.WindShrineTrigger()
 
@@ -89,7 +89,7 @@ end
 const function CheckFavour()
 	const shrine = Remotes.Cache().WindShrine
 	const notify = assert(State.Notify)
-	notify("Wind Shrine", `Favour: {FormatNum(if shrine then shrine.WindyFavor or 0 else 0)}`)
+	notify("风之神殿", `好感度：{FormatNum(if shrine then shrine.WindyFavor or 0 else 0)}`)
 end
 
 return {

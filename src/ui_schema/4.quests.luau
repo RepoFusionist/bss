@@ -125,6 +125,6 @@ return UI.Tab("任务", "rbxassetid://10709781824", {
 			"RadBee",
 			"RascalBee",
 			"StubbornBee",
-		}, nil, { Multiple = true, Blacklist = true }),
+		}, nil, { Multiple = true, Tooltip = "勾选的蜜蜂受保护，不会被任务使用皇家果冻替换。" }),
 	}, { Right = true }),
 })

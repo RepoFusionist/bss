@@ -12,7 +12,7 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 			UI.Switch("自动蜂蜜风暴", "honeystorm", false),
 			UI.Switch("自动财富时钟", "wealth_clock", false),
 			UI.Switch("自动幼苗召唤器", "sprout_summoner", false),
-			UI.Switch("自动流星雨", "meteor", false, { Cannon = true }),
+			UI.Switch("自动流星雨", "meteor", false, { Cannon = true, Glider = true }),
 		}, { Enabled = true }),
 
 		UI.Folder("发放机", {
@@ -23,7 +23,7 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 			UI.Switch("自动椰子发放器", "dispenser_coconut", false),
 			UI.Switch("自动蚂蚁通行证发放器", "dispenser_antpass", false),
 			UI.Switch("自动 Robo 通行证发放器", "dispenser_robopass", false),
-			UI.Switch("自动蜂王浆发放器", "dispenser_royaljelly", false, { Cannon = true }),
+			UI.Switch("自动蜂王浆发放器", "dispenser_royaljelly", false, { Cannon = true, Glider = true }),
 			UI.Switch("自动胶水发放器", "dispenser_glue", false),
 		}, { Right = true, Enabled_D = true }),
 

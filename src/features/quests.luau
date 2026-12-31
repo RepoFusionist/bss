@@ -290,10 +290,6 @@ const function get_score(quest: QuestData): number
 		score += 3
 	end
 
-	if StateConfig.quest_xmas_prio and quest.Theme == "Xmas" then
-		score += 10
-	end
-
 	return score
 end
 
@@ -310,25 +306,27 @@ const function get_bear_rank(quest: QuestData): number
 	return #bear_order + 1
 end
 
-const function compare(a: QuestData, b: QuestData): boolean
-	--finish the current quest first
-	const current_a, current_b = is_current(a), is_current(b)
-	if current_a ~= current_b then
-		return current_a
+const function priority_before(a: QuestData, b: QuestData): boolean?
+	const xmas_a, xmas_b = a.Theme == "Xmas", b.Theme == "Xmas"
+	if StateConfig.quest_xmas_prio and xmas_a ~= xmas_b then
+		return xmas_a
 	end
 
 	if StateConfig.quest_bear_priority then
-		const xmas_a, xmas_b = a.Theme == "Xmas", b.Theme == "Xmas"
-		if StateConfig.quest_xmas_prio and xmas_a ~= xmas_b then
-			return xmas_a
-		end
-
 		const rank_a, rank_b = get_bear_rank(a), get_bear_rank(b)
 		if rank_a ~= rank_b then
 			return rank_a < rank_b
 		end
 	end
+	return nil
+end
 
+const function compare(a: QuestData, b: QuestData): boolean
+	const before = priority_before(a, b)
+	if before ~= nil then return before end
+	-- Finish the current objective within the selected priority.
+	const current_a, current_b = is_current(a), is_current(b)
+	if current_a ~= current_b then return current_a end
 	const score_a, score_b = get_score(a), get_score(b)
 	if score_a ~= score_b then
 		return score_a > score_b
@@ -522,10 +520,15 @@ const function Refresh()
 	last_refresh = os.clock()
 	bear_order = ParseBears(StateConfig.quest_bear_order)
 	table.sort(list, compare)
-	if StateConfig.quest_bear_priority then table.sort(priority, compare) end
+	if StateConfig.quest_bear_priority or StateConfig.quest_xmas_prio then
+		table.sort(priority, compare)
+		table.sort(puffshrooms, compare)
+	end
 
-	--nectar last
+	-- Nectar last within each priority.
 	table.sort(planters, function(a, b)
+		const before = priority_before(a, b)
+		if before ~= nil then return before end
 		return a.Type ~= "Planter Nectar" and b.Type == "Planter Nectar"
 	end)
 end

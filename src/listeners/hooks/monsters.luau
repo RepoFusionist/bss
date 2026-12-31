@@ -13,21 +13,6 @@ const function on_event(data: Types.MonsterEventData, ...: unknown): ...unknown
 	const action = data.Action
 
 	if action == "Kill" then
-		--[[ if webhook then
-			const mob_type = data.MonsterType
-			const amount = data.Amount or 1
-
-			if whilelist[mobtype] then
-				webhook.stats["Total Bug Kills"] += amount
-			elseif bosswhitelist[mobtype] then
-				webhook.stats["Total Boss Kills"] += amount
-			elseif mobtype == "Windy Bee" then
-				webhook.stats["Total Windy Kills"] += amount
-			elseif string.find(mobtype, "Vicious Bee", 1, true) then
-				webhook.stats["Total Vicious Kills"] += amount
-			end
-		end ]]
-
 		const spawner = data.Spawner
 		const kill_time = data.KillTime
 

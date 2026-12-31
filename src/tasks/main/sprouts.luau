@@ -29,13 +29,14 @@ const Farm = require("@s/tasks").Farm
 const FieldAvailable = require("@s/features/field_available")
 const Config = require("@s/core/config")
 
+const Webhook = require("@s/integrations/webhook_events")
 local plant_amount_left = 0
 local planted_sprout: Instance?
 
 const function update_amount_label()
 	const update = Config.GetUpdateEvent("sprouts_left")
 	if update then
-		update(`Amount Left: {plant_amount_left}`)
+		update(`剩余数量：{plant_amount_left}`)
 	end
 end
 
@@ -143,6 +144,7 @@ const function farm_sprout(instance: Instance, data: Types.Sprout): boolean
 				Items.SproutLooting = nil
 				Items.SproutCurrent = new_sprout
 				planted_sprout = new_sprout
+				Webhook.Stat("Total Sprouts")
 
 				const console = assert(State.Console)
 				console.Status(nil, "采集", data_new.RarityName, "幼苗，田地：", data_new.Field)
@@ -158,11 +160,11 @@ const function farm_sprout(instance: Instance, data: Types.Sprout): boolean
 			if not last or workspace:GetServerTimeNow() - last > 5 then
 				plant_amount_left -= 1
 				update_amount_label()
-				--todo webhook.stats["Total Sprouts"] += 1
 
 				Remotes.Event.PlayerActivesCommand({
 					Name = "Magic Bean",
 				})
+				Webhook.Stat("Sprouts Planted")
 
 				const console = assert(State.Console)
 				console.Log("正在种植幼苗，田地：", data.Field)
@@ -215,6 +217,7 @@ const function plant_sprout(): boolean
 		Remotes.Event.PlayerActivesCommand({
 			Name = "Magic Bean",
 		})
+		Webhook.Stat("Sprouts Planted")
 
 		WaitWhile(function()
 			return not Context.Cancelled and not find_sprout(StateConfig.field)
@@ -280,7 +283,7 @@ Manager.Add("sprouts", function(context)
 
 	if current and data then
 		if is_new then
-			--todo webhook.stats["Total Sprouts"] += 1
+			Webhook.Stat("Total Sprouts")
 			const console = assert(State.Console)
 			console.Status(nil, "采集", data.RarityName, "幼苗，田地：", data.Field)
 		end

@@ -17,11 +17,11 @@ const Nectars = require("@s/utils/constants/planters/nectars")
 
 const function Check(): string?
 	if not next(StateConfig.planters_nectar_allowed_planters) then
-		return "You must select at least one planter"
+		return "请至少选择一种种植器"
 	end
 
 	if not StateConfig.planters_nectar_harvest_at_percentage and not StateConfig.planters_nectar_harvest_after_time then
-		return "You must select a harvest condition"
+		return "请选择收获条件"
 	end
 
 	for _, nectar in Nectars do
@@ -30,7 +30,7 @@ const function Check(): string?
 		end
 	end
 
-	return "You must select at least one nectar type"
+	return "请至少选择一种花蜜"
 end
 
 const function Harvest(planters: { Types.Planter }): boolean
@@ -61,6 +61,19 @@ type WantedNectar = {
 
 const function find_best(): (Types.PlanterTypeName?, string?, string?)
 	const wanted: { WantedNectar } = {}
+	const growing: { [string]: number } = {}
+	const degraded: { [string]: boolean } = {}
+	for _, planter in GetPlanters() do
+		const field = if planter.Field and planter.Field ~= "None" then planter.Field
+			elseif planter.Pos then Field.Find(planter.Pos) else nil
+		if field then
+			const nectar = Planters.GetNectar(field)
+			if nectar then growing[nectar] = (growing[nectar] or 0) + 1 end
+			if type(planter.FieldDeg) == "number" and planter.FieldDeg > 0.01 then
+				degraded[field] = true
+			end
+		end
+	end
 
 	for _, nectar in Nectars do
 		-- stylua: ignore start
@@ -68,19 +81,11 @@ const function find_best(): (Types.PlanterTypeName?, string?, string?)
 		if not Values[key] then continue end
 		-- stylua: ignore end
 
-		local growing = 0
-		for _, planter in GetPlanters() do
-			const field = Field.Find(planter.Pos)
-
-			if field and Planters.GetNectar(field) == nectar then
-				growing += 1
-			end
-		end
-
+		const count = growing[nectar] or 0
 		const hours = Planters.GetNectarHours(nectar)
 		const low = hours < (Values[key .. "_min"] :: number)
 
-		if growing == 0 or growing == 1 and low then
+		if count == 0 or count == 1 and low then
 			table.insert(wanted, {
 				Name = nectar,
 				Hours = hours,
@@ -109,7 +114,8 @@ const function find_best(): (Types.PlanterTypeName?, string?, string?)
 		for _, field in NectarFields[name] or {} do
 			if
 				not StateConfig.planters_nectar_fields_bl[field]
-				and (StateConfig.planters_nectar_ignore_field_degradation or PlantersState.LastFields[name] ~= field)
+				and (StateConfig.planters_nectar_ignore_field_degradation
+					or (not degraded[field] and PlantersState.LastFields[name] ~= field))
 			then
 				table.insert(fields, field)
 			end

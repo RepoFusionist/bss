@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Constants = require("@s/utils/constants/amulets")
+const Compare = require("@s/features/amulets_core")
 
 export type Generator = {
 	Name: string,
@@ -129,13 +130,23 @@ end
 
 const function Decision(amulet: Types.AmuletData, old: Types.AmuletData?): boolean?
 	const group = group_for(amulet.Type)
-	if not group or Config.Values[group.Master] ~= true then
+	if not group then
+		return nil
+	end
+	-- #139 also lets players enable Keep Old without enabling auto-selection.
+	if group.Key == "kb" and Config.Values.amulet_kb_old == true then
+		return false
+	end
+	if Config.Values[group.Master] ~= true then
 		return nil
 	end
 	if group.Keep and Config.Values[group.Keep] == true and old then
 		return false
 	end
 	const stats, abilities, minimum, all = criteria(group)
+	if group.Key == "kb" and #stats == 0 then
+		return Compare.Better(amulet, old, "BaseProductionRate")
+	end
 	local passive_count = 0
 	const found = passives(amulet)
 	for _ in found do
@@ -150,7 +161,8 @@ const function Decision(amulet: Types.AmuletData, old: Types.AmuletData?): boole
 	end
 	for _, name in stats do
 		const value = stat_value(amulet, name)
-		if value == nil or value < stat_minimum(group, name, minimum) then
+		-- Multipliers such as 1.15 can convert to 14.999999999999991 percent.
+		if value == nil or value ~= value or value + 1e-7 < stat_minimum(group, name, minimum) then
 			return false
 		end
 	end

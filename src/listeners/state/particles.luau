@@ -137,6 +137,7 @@ export type FlameData = {
 --Events
 export type GuidingStarData = {
 	Field: string?,
+	Position: Vector3?,
 }
 
 export type FuzzbombData = {
@@ -162,7 +163,7 @@ export type ParticlesState = {
 	PreciseGroup: { [number]: number? },
 	PreciseCollected: { [number | Instance | Vector3]: boolean? },
 
-	Guiding: { [Instance]: GuidingStarData? },
+	Guiding: { [Instance | string]: GuidingStarData? },
 	Fuzzbomb: { [Instance]: FuzzbombData? },
 }
 

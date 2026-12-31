@@ -109,7 +109,8 @@ do -- Tokens
 	for _, name in
 		{
 			"hide_marks",
-	"flames",
+			"flames",
+			"smiley_marks",
 			"smiley_honey_marks",
 			"smiley_pollen_marks",
 			"smiley_precise_marks",

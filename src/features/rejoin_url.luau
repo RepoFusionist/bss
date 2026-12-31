@@ -23,9 +23,25 @@ const function SetUrl(value: string): boolean
 	return ok
 end
 
+-- The queued source runs in the new session. A second copy may start while
+-- HttpGet yields. Retry only acquisition and compilation, never a running copy.
+const LOADER = [[
+for attempt = 1, 5 do
+	if _G.atlas or _G.loading then return end
+	local ok, code = pcall(function() return game:HttpGet(%q) end)
+	if _G.atlas or _G.loading then return end
+	if ok and type(code) == "string" and code:find("%%S") then
+		local compiled, run = pcall(loadstring, code)
+		if _G.atlas or _G.loading then return end
+		if compiled and type(run) == "function" then return run() end
+	end
+	if attempt < 5 then task.wait(5) end
+end
+]]
+
 const function Source(): string
 	const url = GetUrl()
-	return string.format("loadstring(game:HttpGet(%q))()", if url == "" then DEFAULT_URL else url)
+	return string.format(LOADER, if url == "" then DEFAULT_URL else url)
 end
 
 return { GetUrl = GetUrl, SetUrl = SetUrl, Source = Source }

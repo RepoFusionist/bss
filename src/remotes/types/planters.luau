@@ -5,10 +5,11 @@ export type Planter = {
 	read Type: Types.PlanterTypeName,
 	read Pos: Vector3,
 	read GrowthPercent: number,
-	read Puffshroom: boolean,
-	read BulbPart: BasePart & {
-		read PuffshroomSpores: ParticleEmitter,
-	},
+	read Field: string?,
+	read FieldDeg: number?,
+	read Smoking: boolean?,
+	read Puffshroom: boolean?,
+	read BulbPart: BasePart?,
 	read Active: boolean?,
 	Collected: boolean?,
 }

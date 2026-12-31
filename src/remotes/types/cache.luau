@@ -3,6 +3,7 @@ export type CacheNumberMaps = { [string]: CacheNumberMap? }
 
 export type CacheTotals = {
 	GBCRem: number?,
+	Bundles: CacheNumberMap?,
 }
 
 export type HiveBalloonData = {
@@ -89,8 +90,7 @@ export type BeeFile = {
 }
 
 export type ClientStatCache = {
-	RoboChallenges: { ActiveChallenge: RBCChallenge? }?,
-	Totals: { Bundles: CacheNumberMap? }?,
+	RoboChallenges: { ActiveChallenge: RBCChallenge?, HighestRound: number? }?,
 	Abilities: { [string]: AbilityData? },
 	Accessories: { string },
 	Badges: CacheNumberMap?,

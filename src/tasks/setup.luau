@@ -78,7 +78,6 @@ require("@s/tasks/farm/overlap")
 require("@s/tasks/farm/tokens/token")
 require("@s/tasks/farm/particles/leaves")
 require("@s/tasks/farm/flower")
-require("@s/tasks/apply_priorities")
 require("@s/tasks/farm/particles/sparkles")
 require("@s/tasks/main/fireflies")
 require("@s/tasks/main/snowbear")
@@ -93,6 +92,8 @@ require("@s/tasks/main/boostfirst")
 require("@s/tasks/main/combat")
 require("@s/tasks/main/amulets")
 require("@s/tasks/main/stickers")
+-- Apply a saved ordering only after all configurable tasks have registered.
+require("@s/tasks/apply_priorities")
 
 export type TaskName = "graph_status" | "menus" | "rbc" | "hive" | "hive_jelly" | "hive_mutations" | "amulet" | "amulets" | "crab" | "tunnel_bear" | "king_beetle" | "rare" | "boostfirst" | "boosters" | "mondo" | "vicious" | "bosses" | "combat" | "sprouts" | "puffshrooms" | "interrupt" | "mobs" | "planters" | "claim_quests" | "fireflies" | "progression" | "hidden_stickers" | "quests_priority" | "ant_challenge" | "snowbear" | "toys" | "blender" | "beequips" | "dapper_shop" | "nectar_condenser" | "condenser" | "stacker" | "stickers" | "rbc_start" | "combo_field" | "badges" | "follow" | "field_boost" | "field_winds" | "guiding" | "gummy_beacon" | "stump_snail" | "planter_field" | "quests" | "set_field" | "convert" | "mask" | "tool" | "move_to_field" | "avoid_mondo" | "avoid_snail" | "avoid_vicious" | "avoid_aphid" | "farm_graph_status" | "combo" | "avoid_mobs" | "sprinklers" | "materials" | "xflame" | "xflame_lineup" | "precise_avoid" | "precise_maintain" | "precise_mark" | "showers" | "meteors" | "precise" | "duped_smiley" | "duped_bear" | "petals" | "duped_tokens" | "coconuts" | "lobs" | "token_link" | "prio_token" | "sparkles" | "clouds" | "blooms" | "fuzz_bombs" | "bubbles" | "flames" | "overlap" | "token" | "leaves" | "flower"
 return nil

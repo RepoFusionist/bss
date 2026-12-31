@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const Display = require("@s/utils/zhCN").Option
 const StateCofig = require("@s/core/config").Values
 const Items = require("@s/listeners/state").Items
 
@@ -14,6 +15,7 @@ const Heartbeat = Services.RunService.Heartbeat
 const WaitWhile = Services.WaitWhile
 
 const Remotes = require("@s/remotes")
+const InRound = require("@s/features/rbc").InRound
 const PlanterTypes = Remotes.PlanterTypes
 
 const Field = require("@s/movement/field")
@@ -51,7 +53,12 @@ const function GetConfig(prefix: string): HarvestConfig
 end
 
 const function IsSmoking(planter: Types.Planter): boolean
-	return planter.Puffshroom or planter.BulbPart.PuffshroomSpores.Enabled
+	if planter.Smoking or planter.Puffshroom then
+		return true
+	end
+	const bulb = planter.BulbPart
+	const spores = bulb and bulb:FindFirstChild("PuffshroomSpores")
+	return spores ~= nil and spores:IsA("ParticleEmitter") and spores.Enabled
 end
 
 const function IsGrown(planter: Types.Planter, config: HarvestConfig): boolean
@@ -89,7 +96,7 @@ const function CanHarvest(planter: Types.Planter, config: HarvestConfig): boolea
 end
 
 const function Harvest(planter: Types.Planter): boolean
-	if Context.Cancelled or os.clock() < (RetryAt[planter.ActorID] or 0) then
+	if Context.Cancelled or InRound(Remotes.Cache()) or os.clock() < (RetryAt[planter.ActorID] or 0) then
 		return false
 	end
 
@@ -98,24 +105,27 @@ const function Harvest(planter: Types.Planter): boolean
 
 	if not field then
 		const console = assert(State.Console)
-		console.Warn("Failed to find field for", name)
+		console.Warn("无法确定种植器所在田地", Display(name))
 
 		RetryAt[planter.ActorID] = os.clock() + 60
 		return false
 	end
 
 	const console = assert(State.Console)
-	console.Status(nil, "Harvesting", name, "in", field)
+	console.Status(nil, "正在收获", Display(name), "所在田地", Display(field))
 
 	if not Move(planter.Pos, name) then
 		if not Context.Cancelled then
 			RetryAt[planter.ActorID] = os.clock() + 60
-			console.Warn("Failed to reach", name, "in", field)
+			console.Warn("无法到达", Display(field), Display(name))
 		end
 
 		return false
 	end
 
+	if Context.Cancelled or InRound(Remotes.Cache()) then
+		return false
+	end
 	if planter.Active then
 		planter.Collected = true
 		Remotes.Event.PlanterModelCollect(planter.ActorID)
@@ -128,7 +138,7 @@ const function Harvest(planter: Types.Planter): boolean
 	if planter.Active then
 		if not Context.Cancelled then
 			RetryAt[planter.ActorID] = os.clock() + 60
-			console.Warn("Failed to harvest", name, "in", field)
+			console.Warn("收获失败", Display(field), Display(name))
 		end
 
 		planter.Collected = nil
@@ -174,7 +184,7 @@ const function Harvest(planter: Types.Planter): boolean
 		Heartbeat:Wait()
 	end
 
-	--todo webhook.stats["Total Planters"] += 1
+	-- The collection event records the harvest.
 	return true
 end
 

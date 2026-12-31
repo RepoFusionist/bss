@@ -19,7 +19,10 @@ export type RBCState = {
 	StartedAt: number,
 	Attempts: number,
 
-	Bought: boolean?,
+	Round: number?,
+	Purchased: { [string]: boolean },
+	BeeRerolls: number,
+	UpgradeRerolls: number,
 	RoundStartedAt: number?,
 }
 
@@ -27,6 +30,9 @@ const RESPONSE_TIMEOUT = 6
 const MAX_RETRIES = 3
 
 const State: RBCState = {
+	Purchased = {},
+	BeeRerolls = 0,
+	UpgradeRerolls = 0,
 	Options = {},
 	PhaseAt = 0,
 	Retries = 0,
@@ -43,11 +49,23 @@ const function ClearMenu()
 	State.Starting = nil
 end
 
+const function SetRound(round: number?)
+	if round ~= State.Round then
+		State.Round = round
+		State.BeeRerolls = 0
+		State.UpgradeRerolls = 0
+		table.clear(State.Purchased)
+	end
+end
+
 const function Reset()
 	ClearMenu()
 	State.Attempts = 0
 	State.StartedAt = 0
-	State.Bought = nil
+	State.Round = nil
+	State.BeeRerolls = 0
+	State.UpgradeRerolls = 0
+	table.clear(State.Purchased)
 	State.RoundStartedAt = nil
 end
 
@@ -60,7 +78,6 @@ const function SetPhase(phase: RBCPhase, options: { any }?, max_rerolls: number?
 	State.Attempts = 0
 
 	if phase == "quest" then
-		State.Bought = nil
 		State.RoundStartedAt = nil
 	end
 end
@@ -103,6 +120,12 @@ end
 const function Running(challenge: Types.RBCChallenge): boolean
 	const state = challenge.RoundState
 	return state ~= nil and state ~= false and state ~= "Complete" and state ~= "Lost"
+end
+
+-- Same predicate as StatTools.CheckIfRoboBearChallengeRoundIsRunning, also for manual rounds.
+const function InRound(data: Types.ClientStatCache): boolean
+	const challenge = Active(data)
+	return challenge ~= nil and Running(challenge)
 end
 
 --- Round is the finished round until the next one's menus open
@@ -300,7 +323,7 @@ const function ChooseUpgrade(
 		const name, cost = option[1], option[2]
 		const upgrade = upgrades[name]
 
-		if not upgrade or type(cost) ~= "number" or cost > cogs then
+		if not upgrade or type(name) ~= "string" or type(cost) ~= "number" or cost > cogs or State.Purchased[name] then
 			continue
 		end
 
@@ -317,8 +340,11 @@ const function ChooseUpgrade(
 		if config.rbc_cog_upgrades then
 			for _, mod in upgrade.BuffMods or {} do
 				const gain = mod.Value or mod.MinValue or 0
-				if (mod.Type == "CogsPerRound" or mod.Type == "RBCMonetize") and gain > 0 then
+				if mod.Type == "CogsPerRound" and gain > 0 then
 					score = math.max(score, 100 + gain)
+				elseif mod.Type == "RBCMonetize" then
+					-- Monetize is a flag. Its definition need not include a numeric gain.
+					score = math.max(score, 101)
 				end
 			end
 		end
@@ -432,7 +458,9 @@ const function CanBuyDrive(name: string, data: Types.ClientStatCache, honey: num
 	end
 
 	if name == "Glitched" then
-		return (eggs.RedDrive or 0) >= 5 and (eggs.WhiteDrive or 0) >= 5 and (eggs.BlueDrive or 0) >= 5
+		const log = data.RoboChallenges
+		return log ~= nil and (log.HighestRound or 0) >= 15
+			and (eggs.RedDrive or 0) >= 5 and (eggs.WhiteDrive or 0) >= 5 and (eggs.BlueDrive or 0) >= 5
 	end
 	return true
 end
@@ -440,6 +468,8 @@ end
 return {
 	State = State,
 	Reset = Reset,
+	SetRound = SetRound,
+	InRound = InRound,
 	ClearMenu = ClearMenu,
 	SetPhase = SetPhase,
 	Answered = Answered,

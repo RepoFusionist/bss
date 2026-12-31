@@ -59,14 +59,14 @@ end
 
 const function Check(): string?
 	if not get_next_cycle(0) then
-		return "You must select at least one planter"
+		return "请至少选择一种种植器"
 	end
 
 	for index = 1, CYCLE_AMOUNT do
 		const config = Harvesting.GetConfig(`planters_cycles_cycle{index}_`)
 
 		if has_planters(index) and not config.AtPercentage and not config.AfterTime then
-			return `You must select a harvest condition for cycle {index}`
+			return `请为第 {index} 个轮换组选择收获条件`
 		end
 	end
 
@@ -119,7 +119,7 @@ const function Plant(): boolean
 			continue
 		end
 
-		if not Planting.Plant(best_type, best_field, `Cycle {cycle}`) then
+		if not Planting.Plant(best_type, best_field, `轮换组 {cycle}`) then
 			return false
 		end
 

@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const Display = require("@s/utils/zhCN").Option
 const Sprouts = require("@s/listeners/state").Items.Sprout
 
 const State = require("@s/state")
@@ -6,6 +7,7 @@ const Context = State.Context
 const StateConfig = require("@s/core/config").State
 
 const Remotes = require("@s/remotes")
+const Glider = require("@s/movement/pathfinding/glider")
 const WindShrine = require("@s/features/wind_shrine")
 
 const Items = require("@s/listeners/state").Items
@@ -81,6 +83,7 @@ const function checks(name: string, data: Types.ClientStatCache): boolean
 	elseif
 		(name == "Mythic Meteor Shower" or name == "Free Royal Jelly Dispenser" or name == "Gummy Beacon")
 		and not StateConfig.cannon
+		and not (StateConfig.glider and Glider.Available(State.Character, data))
 	then
 		return false
 	end
@@ -300,7 +303,7 @@ end
 
 const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const console = assert(State.Console)
-	console.Status(true, "Doing", name)
+	console.Status(true, "正在使用", Display(name))
 
 	if not Movement.Move(toy.Position, name, waypoints, true) then
 		--a short cannon flight or a bump ends the walk, so find a new way from here
@@ -323,7 +326,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 		const animator = Remotes.StickerPrinterAnimator
 
 		if egg and not animator.IsAnimating then
-			console.Status(nil, "Doing", name, `({egg})`)
+			console.Status(nil, "正在使用", Display(name), `（{Display(egg)}）`)
 			Remotes.Event.StickerPrinterActivate(egg)
 
 			WaitWhile(function()
@@ -346,7 +349,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 	const booster = name:find("Field Booster", 1, true) ~= nil
 	const boosts_before = if booster then Boosts.Signature() else ""
 
-	console.Status(nil, "Doing", name)
+	console.Status(nil, "正在使用", Display(name))
 	Remotes.Button("Toys", false, Player, instance)
 
 	const activated = WaitWhile(function()

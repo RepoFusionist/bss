@@ -3,6 +3,11 @@ import sys,re,subprocess,os,shutil
 base=Path(__file__).resolve().parent
 local=(base/'merged').exists()
 root=base/'merged' if local else base.parent
+bundle_modules=None
+if '--bundle' in sys.argv:
+ from bundle_checks import load_modules
+ sys.argv.remove('--bundle')
+ bundle_modules=load_modules(root)
 samples=base/'next' if local else base/'fixtures'
 temp=base/'checks' if local else Path(os.environ.get('TEMP','/tmp'))/'atlas-zh-checks'
 temp.mkdir(exist_ok=True)
@@ -16,7 +21,15 @@ def run(k,s):
  if len(sys.argv)>1 and k not in sys.argv[1:]:return
  f=temp/(k+'.luau');f.write_text(s,'utf8')
  a=subprocess.run([luau,f.name],cwd=temp,capture_output=True)
- print(a.stdout.decode('utf8','replace').strip(),flush=True)
+ output=a.stdout.decode('utf8','replace').strip()
+ if k=='schema' and a.returncode==0:
+  from verify_wiring import check_controls
+  records=[l for l in output.splitlines() if l.startswith('@control\t')]
+  english=[l for l in records if re.search('[a-zA-Z]',l.split('\t',3)[3]) and not re.search('[\u4e00-\u9fff]',l.split('\t',3)[3])]
+  assert not english,english[:8]
+  check_controls({l.split('\t')[1]:l.split('\t')[2] for l in records})
+  output='\n'.join(l for l in output.splitlines() if not l.startswith('@control\t'))
+ print(output,flush=True)
  if a.returncode:
   failures.append(k);print(k,a.stderr.decode('utf8','replace')[:590],flush=True)
 failures=[]
@@ -31,6 +44,8 @@ local function require(key)
  return cache[key].value
 end
 '''+extra+'\n'
+ if bundle_modules:
+  return result+bundle_modules(keys)
  for n in keys:
   result+='creators["@s/'+n+'"]=function()\n'+get(n)+'\nend\n'
  return result
@@ -114,7 +129,7 @@ fight=fight.replace('context.IgnoreConvert','context.SkipConvert').replace('cont
 run('fights',fight.replace('-- insert modules',modules(list(keys.values())+['tasks/order','features/field_rotation','features/quest_fields','tasks/farm/avoid/weapons'],mock(instances)+mock_fight)+aliases(keys)))
 names=[k.relative_to(root/'src').as_posix()[:-5]for k in (root/'src').rglob('*.luau')]
 schema=[n for n in names if n.startswith(('ui_schema/','ui_modals/schema/','utils/constants/')) and not n.endswith('/init')]+['ui_schema','core/config','features/planter_rewards','utils/bear_priorities','utils/farm_priorities','utils/order','tasks/order','utils/sticker_names','utils/zhCN']
-schema.append('features/token_priority')
+schema.extend(['features/token_priority','features/materials'])
 modalids=re.findall(r'require\("@s/(ui_modals/schema/[^"]+)"',get('ui_modals').split('Schemas = {')[1])
 schema_env='''local _G={}
 local function dummy()return {}end
@@ -122,8 +137,9 @@ local function empty()return {}end
 local cfg={OriginalColor={ToHex=function()return "ffffff"end}}
 local mocks={["library/utils"]=cfg,
  services={LocalPlayer={},Players={}},state={},["movement/field"]={List=empty},
- remotes={StickerTypes={},MemoryMatchGameTypes={Basic={Pool={{Name="Honey"}}},Night={Pool={{Name="Honey"}}}}},
- ["features/materials"]={List={}},["features/config/files"]={},["features/config/autoload"]={},["features/hive_select"]={},types={}}
+ remotes={StickerTypes={},MemoryMatchGameTypes={Basic={Pool={{Name="Honey"}}},Night = {Pool={{Name="Honey"}}},
+  BadgeGuild={Pool={}},["35Zone"]={Pool={}},Winter={Pool={}}}},
+ ["features/config/files"]={},["features/config/autoload"]={},["features/hive_select"]={},types={}}
 for k,v in mocks do creators["@s/"..k]=function()return v end end
 '''
 run('schema',modules(schema,schema_env)+'''
@@ -137,19 +153,30 @@ local function walk(nodes)
  for _,node in nodes do
   if node.Children then walk(node.Children)
   elseif node.ID then
-   if seen[node.ID] then print("duplicate control",node.ID) end
-   seen[node.ID]=true
+   assert(not seen[node.ID],"duplicate control "..node.ID)
+   seen[node.ID]=node
+   print("@control",node.ID,node.Kind,(node.Title or node.Text or ""):gsub("[%c]"," ").."")
   end
  end
 end
 walk(tabs);walk(modals)
 local count=0
 for id in cfg.Defaults do count+=1 end
-assert(#tabs==10 and count>400)
+assert(#tabs==10 and #modals==16 and count>=808)
 for _,id in {"bss_translate","bss_translate_online","memorymatch_autoplay"}do assert(cfg.State[id]==true,id)end
 for _,id in {"autofarm","webhook","dashboard","bq_del","stacker_discard","star_amulet","memorymatch_rare_hunt","hive_rj","hive_mutations","hive_lvl_up","convert_coconut_use","convert_coconut_stand","multi_field","boosters_first","planters_rewards_enabled"}do assert(cfg.State[id]==false,id)end
 for _,id in {"timer_mob_beetle","mob_hunt_status","memorymatch_bl_Basic","memorymatch_rare_Night","smiley_duped_min","bqs_del_open","quest_bear_order","farm_priorities","ladybug","vicious","snowbear","hive_rj_slots","ant","mondo","king_beetle","tunnel_bear","spider","sparkles","meteors"}do assert(seen[id],id)end
 assert(cfg.State.memorymatch_bl_Basic~=cfg.State.memorymatch_bl_Night)
+assert(cfg.State.memorymatch_bl_Winter~=cfg.State.memorymatch_bl_BadgeGuild)
+for _,item in require("@s/features/materials").List do
+ local prefix=require("@s/features/materials").ConfigPrefix(item.Name)
+ assert(seen[prefix] and seen[prefix.."_interval"] and seen[prefix.."_after_interval"],prefix)
+end
+assert(seen.amulet_kb_open and seen.amulet_kb_stats and seen.amulet_kb_stat_bee_attack)
+assert(seen.quest_rj_bee_bl.Options.Multiple and not seen.quest_rj_bee_bl.Options.Blacklist)
+assert(seen.winds_fields_bl.Options.Blacklist and seen.guidingfieldsbl.Options.Blacklist)
+assert(seen.smiley_marks and seen.smiley_marks_min and seen.smiley_precise_marks)
+assert(seen.meteor.Options.Glider and seen.dispenser_royaljelly.Options.Glider and not seen.star_amulet.Options.Glider)
 assert(cfg.IsPrivate("dashboard_key") and cfg.IsPrivate("webhook_url") and cfg.IsPrivate("private_server_link"))
 print("UI: tabs",#tabs,"modals",#modals,"settings",count,"defaults, private fields, timers, match buckets ok")
 ''')
@@ -202,9 +229,27 @@ local plain=sticker("Alert");table.insert(cards,plain)
 assert(safe.DiscardChoice({Stickers={Book=cards}})==plain)
 print("Priorities:",#order.main,#order.farm,"old config, boss range, gates, boosts, rotating fields, sticker exclusions ok")
 ''')
+registration=re.findall(r'require\("@s/(tasks/[^"]+)"\)',get('tasks/setup'))
+assert registration[-1]=='tasks/apply_priorities' and 'tasks/farm/particles/sparkles' in registration
 for suite, names in {
- 'actions': ['features/quests','features/boss_core','features/boosters','features/toys',
-             'features/puffshrooms','features/materials','tasks/main/quests_priority',
+ 'websocket': ['integrations/websocket','features/follow','integrations/webhook_transport'],
+ 'toy_trips': ['tasks/main/toys','features/wind_shrine','utils/format'],
+ 'routes': ['movement/pathfinding','movement/pathfinding/search','movement/pathfinding/shortcut_cost',
+            'movement/pathfinding/paths','movement/pathfinding/paths/glider','movement/pathfinding/glider',
+            'movement/pathfinding/access_core','movement/pathfinding/route_rules','movement/pathfinding/detours',
+            *['movement/pathfinding/mesh_data/'+k for k in ['waypoints','connections','cannonlinks','jumplinks','edge_rules','node_rules']]],
+ 'legacy': ['core/config','features/config/files','utils/order','utils/bear_priorities','utils/constants/smiley',
+            'utils/constants/bear_morph','utils/zhCN','listeners/get_item_field','tasks/farm/duped/duped_smiley'],
+ 'sprouts': ['integrations/webhook_events','tasks/main/sprouts'],
+ 'targets': ['core/listeners','features/puff_reader','features/puffshrooms','listeners/events/puffshrooms',
+             'listeners/events/particles','tasks/main/guiding','tasks/main/puffshrooms','utils/zhCN'],
+ 'rounds': ['features/rbc','tasks/main/rbc','listeners/events/rbc','features/planters/harvest',
+            'features/planters/nectar','features/planters/plant','tasks/main/planter_field','utils/zhCN'],
+ 'compat': ['features/amulets_core','features/amulets','features/amulet_rules','listeners/events/amulets',
+            'utils/constants/amulets','utils/zhCN','movement/face','movement/pathfinding/glider',
+            'core/manager','tasks/order','utils/order','utils/farm_priorities','tasks/apply_priorities','library/can_enable'],
+ 'actions': ['features/quests','features/boss_core','features/boosters','features/toys','movement/pathfinding/glider','features/rbc',
+             'features/puffshrooms','features/puff_reader','features/materials','tasks/main/quests_priority',
              'tasks/main/claim_quests','tasks/main/boosters','tasks/main/ant_challenge',
              'tasks/main/vicious','tasks/main/planters','utils/zhCN'],
  'delivery': ['integrations/webhook','integrations/webhook_events','integrations/webhook_payload',

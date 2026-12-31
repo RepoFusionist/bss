@@ -26,7 +26,10 @@ Source: https://github.com/RepoFusionist/bss''',1)
  for item in ['quest_feed_bees','quest_rj_bee_bl','quest_share_beans','quest_windshrine','quests_priority',
               'planters_rewards_enabled','rbc_materials_open','boosters_dice_time','ignore_honey_tokens',
               'priority_loot','webhook_graph_test','webhook_balloon_cleanup','atlas/_rejoin_url.txt',
-              '禁止使用皇家果冻的蜜蜂','采集优先类别','拾取掉落优先类别']:
+              '禁止使用皇家果冻的蜜蜂','采集优先类别','拾取掉落优先类别',
+              'amulet_kb_open','RBCMonetize','HighestRound','webhook_monsters','Total Windy Kills',
+              '本次累计','RemainingTime','field_star','quest_priority_','smiley_marks','Sprouts Planted',
+              'for attempt = 1, 5 do','机械熊挑战','配置甲虫王护符']:
   assert item in src,item
  output=temp/'checked.lua'
  output.write_bytes(src.encode())

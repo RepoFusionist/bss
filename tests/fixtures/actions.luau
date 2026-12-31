@@ -106,6 +106,18 @@ for _,k in {"features/wind_shrine","tasks","features/reach","features/boosts","f
  "utils/constants/planters/nectars","utils/constants/planters/nectar_presets","features/planters/nectar","features/planters/cycles","features/planters/manual"}do mock(k,{})end
 local q=require("@s/features/quests")
 local tools=require("@s/features/toys")
+for _,name in {"Free Royal Jelly Dispenser","Mythic Meteor Shower"} do
+ local v=machine(workspace.Toys,name)
+ cfg.cannon,cfg.glider=false,true
+ data.EquippedParachute="Parachute"
+ assert(tools.GetCooldown(name,v,data)>0)
+ data.EquippedParachute="Glider"
+ assert(tools.GetCooldown(name,v,data)==0)
+ cfg.glider=false
+ assert(tools.GetCooldown(name,v,data)>0)
+ cfg.cannon=true
+ assert(tools.GetCooldown(name,v,data)==0)
+end
 tools.DoToy=function(name)record("toy",name) return not name:find("Memory Match",1,true) end
 for _,name in {"quests_priority","claim_quests","boosters","ant_challenge","vicious","planters"}do require("@s/tasks/main/"..name)end
 local function scenario(info,done,total,delay)
@@ -146,6 +158,8 @@ data.Eggs.RoyalJelly=9
 local rj={Type="Use Items",Item="RoyalJelly"}
 self.Gifted=true scenario(rj) none()
 self.Gifted=nil cfg.quest_rj_bee_bl.BasicBee=true scenario(rj) none()
+cfg.quest_rj_bee_bl={Basic=true} scenario(rj) none()
+cfg.quest_rj_bee_bl={BasicBee=true}
 cfg.quest_rj_bee_bl.BasicBee=nil data.Settings.RollToMythic=true scenario(rj) none()
 data.Settings={} scenario(rj) expect("feed","RoyalJelly",1)
 set("quest_items",true)
@@ -208,7 +222,12 @@ scenario({Type="Collect Items",Item="Oil",Source={"Planter","Other"}})
 assert(q.State.Planters[1].Item=="Oil")
 set("quest_planters",false)
 set("planters_rewards_enabled",true)
+data.RoboChallenges={ActiveChallenge={Round=3,RoundState="Running"}}
+set("rbc_enabled",false)
+assert(enabled.planters and fn.planters(ctx)==true) none()
+data.RoboChallenges.ActiveChallenge.RoundState="Complete"
 assert(enabled.planters) fn.planters(ctx) expect("reward")
+data.RoboChallenges=nil
 set("planters_rewards_enabled",false) assert(not enabled.planters)
 table.clear(calls)
 fn.claim_quests(ctx) expect("NPCs","Mother Bear")
@@ -231,4 +250,24 @@ data.PlayerActiveTimes.Oil=nil
 local mats=require("@s/features/materials")
 mats.Run(ctx,{Skip=true},data,true) none()
 mats.Run(ctx,{Skip=true,UseConfig=true},data,true) expect("active","Oil")
+-- Seasonal priority must work without the separate bear-order option.
+cfg.quest_xmas=true cfg.quest_xmas_prio=true cfg.quest_bear_priority=false
+cfg.quest_pollen=true cfg.quest_planters=true cfg.quest_toys=true cfg.quest_puffs=true
+quest.Tasks={{Type="Collect Pollen",Zone="Rose Field"},{Type="Use Toy",Toy="Special Toy"},
+ {Type="Defeat Puffshrooms",Zone="Rose Field"},{Type="Collect Items",Source="Planter",Item="Oil"}}
+progress={{0,0,1},{0,0,1},{0,0,1},{0,0,1}}
+local festive=table.clone(quest)
+festive.Name="Winter" festive.Theme="Xmas"
+festive.Tasks=table.clone(quest.Tasks)
+festive.Tasks[4]={Type="Collect Nectar",NectarType="Comforting"}
+data.Quests.Active[2]={Name="Winter"} remote.QuestData.Winter=festive
+q.Reset() q.Refresh()
+for _,key in {"List","Priority","Puffshrooms","Planters"} do
+ assert(#q.State[key]==2 and q.State[key][1].Theme=="Xmas",key)
+end
+cfg.quest_xmas=false q.Reset() q.Refresh()
+for _,key in {"List","Priority","Puffshrooms","Planters"} do
+ assert(#q.State[key]==1 and not q.State[key][1].Theme,key)
+end
+print("Four seasonal quest queues, seasonal opt-out and manual round yield OK")
 print("Quest parsing -> action, supplies, cancellation, cooldowns, toys, ant, Vicious, puffs, claims, independent rewards, boosts and RBC materials OK")

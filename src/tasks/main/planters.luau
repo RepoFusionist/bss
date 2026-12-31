@@ -7,7 +7,9 @@ const Context = State.Context
 const Config = require("@s/core/config")
 const StateConfig = Config.State
 
-const GetPlanters = require("@s/remotes").GetPlanters
+const Remotes = require("@s/remotes")
+const GetPlanters = Remotes.GetPlanters
+const InRound = require("@s/features/rbc").InRound
 const RetryAt = require("@s/features/planters").RetryAt
 
 const Quests = require("@s/features/quests")
@@ -38,7 +40,7 @@ const function disable(id: string, title: string, message: string)
 end
 
 Manager.Add("planters", function()
-	if os.clock() < next_wake then
+	if os.clock() < next_wake or InRound(Remotes.Cache()) then
 		return true
 	end
 
@@ -49,12 +51,12 @@ Manager.Add("planters", function()
 	const err = if method then method.Check() else nil
 
 	if err then
-		disable("planters_enabled", "Auto Planters", err)
+		disable("planters_enabled", "自动种植器", err)
 		return false
 	end
 
 	if use_quests and not next(StateConfig.quest_allowed_planters) then
-		disable("quest_planters", "Auto Quest Planters", "You must select at least one planter")
+		disable("quest_planters", "任务种植器", "请至少选择一种种植器")
 		return false
 	end
 

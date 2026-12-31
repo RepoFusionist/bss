@@ -53,10 +53,18 @@ const function extras(quests: string?)
 			table.insert(fields, { name = name, value = value, inline = not wide })
 		end
 	end
-	add("服务器运行时间", Snapshot.Server)
-	add("本次蜂蜜收益", Snapshot.Gain)
-	add("每小时蜂蜜", Snapshot.Rate)
-	add("过去一小时蜂蜜", Snapshot.Hour)
+	-- One field for the four readings keeps a full batch within 25 fields.
+	const readings = {}
+	const function reading(title: string, value: string?)
+		if value and value ~= "" then table.insert(readings, `{title}：{value}`) end
+	end
+	reading("服务器运行时间", Snapshot.Server)
+	reading("本次蜂蜜收益", Snapshot.Gain)
+	reading("每小时蜂蜜", Snapshot.Rate)
+	reading("过去一小时蜂蜜", Snapshot.Hour)
+	add("运行统计", table.concat(readings, "\n"), true)
+	add("自动采集", if StateConfig.autofarm then "已开启" else "已关闭")
+	add("本次累计", Events.Summary(), true)
 	if StateConfig.webhook_balloon then
 		const ok, pollen = pcall(function()
 			const balloon = Remotes.Cache().HiveBalloon

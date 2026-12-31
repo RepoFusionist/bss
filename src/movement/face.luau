@@ -11,21 +11,19 @@ const function is_enabled(): boolean
 end
 
 const function lock_button(): GuiButton?
-	const mobile = Player.PlayerGui.ShiftLockButton.MouseLockLabel
-
-	if mobile.Visible then
-		return mobile
-	else
-		const container = Player.PlayerGui:FindFirstChild("ControlGui")
-		const frame = container and container:FindFirstChild("BottomLeftControl")
-		const button = frame and frame:FindFirstChild("MouseLockLabel")
-
-		if button and button:IsA("ImageButton") then
-			return button
-		end
+	const gui = Player:FindFirstChild("PlayerGui")
+	if not gui then
+		return nil
 	end
-
-	return nil
+	const mobileContainer = gui:FindFirstChild("ShiftLockButton")
+	const mobile = mobileContainer and mobileContainer:FindFirstChild("MouseLockLabel")
+	if mobile and mobile:IsA("GuiButton") and mobile.Visible then
+		return mobile
+	end
+	const container = gui:FindFirstChild("ControlGui")
+	const frame = container and container:FindFirstChild("BottomLeftControl")
+	const button = frame and frame:FindFirstChild("MouseLockLabel")
+	return if button and button:IsA("GuiButton") then button else nil
 end
 
 const function ShiftLock(enabled: boolean): boolean

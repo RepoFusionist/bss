@@ -20,7 +20,7 @@ for _, group in Constants.Groups do
 			const max, step = Constants.StatLimit(stat)
 			table.insert(
 				controls,
-				UI.Slider(stat.Name .. "最低值", prefix .. "_stat_" .. Constants.StatID(stat.Name), 0, max, 0, {
+				UI.Slider(require("@s/utils/zhCN").Option(stat.Name) .. "最低值", prefix .. "_stat_" .. Constants.StatID(stat.Name), 0, max, 0, {
 					Scale = true,
 					Step = step,
 				})

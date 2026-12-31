@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const UI = require("@s/ui_schema/builder")
+const Display = require("@s/utils/zhCN").Option
 const Materials = require("@s/features/materials")
 
 const passives = {
@@ -13,11 +14,11 @@ const folders: { Types.SchemaFolder } = {}
 for _, material in Materials.List do
 	const name = material.Name
 	const prefix = Materials.ConfigPrefix(name)
-	const unit = if material.Seconds then "secs" else "mins"
+	const unit = if material.Seconds then "秒" else "分钟"
 
 	const controls: { Types.SchemaItem? } = {
-		UI.Switch(name, prefix, false),
-		UI.Slider(`Interval ({unit})`, prefix .. "_interval", material.Seconds or 1, 60, material.DefaultInterval, {
+		UI.Switch(Display(name), prefix, false),
+		UI.Slider(`使用间隔（{unit}）`, prefix .. "_interval", material.Seconds or 1, 60, material.DefaultInterval, {
 			Scale = true,
 		}),
 		UI.Switch("间隔后使用", prefix .. "_after_interval", false),
@@ -30,11 +31,11 @@ for _, material in Materials.List do
 		}))
 	else
 		for _, passive in passives do
-			table.insert(controls, UI.Switch("生效时使用：" .. passive.Name, `{prefix}_{passive.Suffix}`, false))
+			table.insert(controls, UI.Switch(Display(passive.Name) .. "生效时使用", `{prefix}_{passive.Suffix}`, false))
 		end
 	end
 
-	table.insert(folders, UI.Folder(name, controls))
+	table.insert(folders, UI.Folder(Display(name), controls))
 end
 
 return UI.Tab("材料", "", folders, "materials_open")

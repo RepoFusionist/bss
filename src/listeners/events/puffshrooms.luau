@@ -3,84 +3,31 @@ const Context = State.Context
 
 const StateConfig = require("@s/core/config").State
 const Listeners = require("@s/core/listeners")
-const FindField = require("@s/movement/field").Find
+const Heartbeat = require("@s/services").RunService.Heartbeat
 
 const Manager = require("@s/core/manager")
 const EnabledTasks = Manager.EnabledTasks
 
 const Puffshrooms = require("@s/features/puffshrooms")
-const Rarities = Puffshrooms.Rarities
+const Read = require("@s/features/puff_reader").Read
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Puffshroom
-
-const function get_time_label(gui: Instance): TextLabel?
-	for _, row in gui:GetChildren() do
-		if row.Name ~= "BarRow" then
-			continue
-		end
-
-		const bar = row:WaitForChild("Bar", 2)
-		const fill = if bar then bar:WaitForChild("FillBar", 2) else nil
-		const label = if bar then bar:WaitForChild("NumberLabel", 2) else nil
-
-		if
-			fill
-			and label
-			and fill:IsA("Frame")
-			and label:IsA("TextLabel")
-			and fill.BackgroundColor3 == Color3.fromRGB(157, 114, 73)
-		then
-			return label
-		end
-	end
-
-	return nil
-end
+local folder: Instance?
 
 const function added(instance: Instance)
-	const stem = instance:WaitForChild("Puffball Stem", 2)
-	if not stem or not stem:IsA("BasePart") then
+	if not folder or instance.Parent ~= folder or not instance:IsA("Model") then return end
+	const old = Bucket[instance]
+	const data = Read(instance, old)
+	if not data then
+		Bucket[instance] = nil
 		return
 	end
-
-	const top = instance:WaitForChild("Puffball Top", 2)
-	const attachment = if top then top:WaitForChild("Attachment", 2) else nil
-	const gui = if attachment then attachment:WaitForChild("Gui", 2) else nil
-	const name_row = if gui then gui:WaitForChild("NameRow", 2) else nil
-	const name_label = if name_row then name_row:WaitForChild("TextLabel", 2) else nil
-
-	if not gui or not name_label or not name_label:IsA("TextLabel") then
-		return
-	end
-
-	const time_label = get_time_label(gui)
-	if not time_label then
-		return
-	end
-
-	const pos = stem.Position
-	const field = FindField(pos)
-
-	if not field or not instance.Parent or not Listeners.Get("puffshrooms1") then
-		return
-	end
-
-	const rarity_name = string.match(instance.Name, "Model(%a+)") or "Common"
-	const rarity = Rarities[rarity_name] or 1
-
-	const data = {
-		Rarity = rarity,
-		RarityName = rarity_name,
-		Level = tonumber(string.match(name_label.Text, "Lvl (%d+)")) or 1,
-		TimeLabel = time_label,
-
-		Pos = pos,
-		Field = field,
-	}
-
 	Bucket[instance] = data
 	EnabledTasks.puffshrooms = true
+	if old and old.Level == data.Level and old.Rarity == data.Rarity and old.Field == data.Field then
+		return
+	end
 
 	const t1 = State.Task1
 	if Items.PuffshroomLooting or not t1 then
@@ -94,7 +41,7 @@ const function added(instance: Instance)
 	if
 		(
 			t1.Name ~= "puffshrooms" and prio and prio < t1.Priority
-			or t1.Name == "puffshrooms" and current_data and rarity > current_data.Rarity
+			or t1.Name == "puffshrooms" and current_data and Puffshrooms.Prefer(data, current_data)
 		) and Puffshrooms.IsAllowed(data)
 	then
 		Items.PuffshroomCurrent = nil
@@ -106,25 +53,45 @@ const function removed(instance: Instance)
 	Bucket[instance] = nil
 end
 
+const function bind(nextFolder: Instance?)
+	if nextFolder == folder then return end
+	Listeners.Disconnect("puffshrooms1")
+	Listeners.Disconnect("puffshrooms2")
+	table.clear(Bucket)
+	folder = nextFolder
+	if nextFolder then
+		Listeners.Add("puffshrooms1", nextFolder.ChildAdded:Connect(added))
+		Listeners.Add("puffshrooms2", nextFolder.ChildRemoved:Connect(removed))
+	end
+end
+
+-- Replication may deliver the container, stem, metadata and labels in separate frames.
+-- Refresh just this folder once a second, never the entire scene.
+local next_scan = 0
+const function scan()
+	if os.clock() < next_scan then return end
+	next_scan = os.clock() + 1
+	const happenings = workspace:FindFirstChild("Happenings")
+	const puffs = happenings and happenings:FindFirstChild("Puffshrooms")
+	bind(puffs)
+	if puffs then
+		for _, instance in puffs:GetChildren() do
+			added(instance)
+		end
+	end
+end
+
 return function()
 	const enabled = StateConfig.puffs_enabled or StateConfig.quest_enabled and StateConfig.quest_puffs
-
-	if enabled and not Listeners.Get("puffshrooms1") then
-		const happenings = workspace:FindFirstChild("Happenings")
-		const puffs = if happenings then happenings:FindFirstChild("Puffshrooms") else nil
-
-		if puffs then
-			Listeners.Add("puffshrooms1", puffs.ChildAdded:Connect(added))
-			Listeners.Add("puffshrooms2", puffs.ChildRemoved:Connect(removed))
-
-			for _, instance in puffs:GetChildren() do
-				task.spawn(added, instance)
-			end
+	if enabled then
+		if not Listeners.Get("puffshrooms_scan") then
+			Listeners.Add("puffshrooms_scan", Heartbeat:Connect(scan))
 		end
-	elseif not enabled then
-		Listeners.Disconnect("puffshrooms1")
-		Listeners.Disconnect("puffshrooms2")
-
+		next_scan = 0
+		scan()
+	else
+		Listeners.Disconnect("puffshrooms_scan")
+		bind(nil)
 		table.clear(Bucket)
 		table.clear(Items.PuffshroomSpore)
 	end

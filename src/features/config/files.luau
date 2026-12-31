@@ -17,6 +17,32 @@ const OLD_IDS: { [string]: string? } = {
 	planters_nectar_harvest_at_percentage = "planters_nectar_harvest_atpercentage",
 }
 
+-- PR 46 used one slider per bear. PR 159 stores a single ordered list.
+const function import_bear_order(content: { [string]: any })
+	if content.quest_bear_order ~= nil then return end
+	const names = {}
+	for _, item in require("@s/utils/bear_priorities").Items do
+		table.insert(names, item.Name)
+	end
+	table.sort(names) -- Original slider order and default ranks.
+	const ranks: { [string]: number } = {}
+	local found = false
+	for i, name in names do
+		const rank = content["quest_priority_" .. name:lower():gsub(" ", "_")]
+		if type(rank) == "number" and rank >= 1 and rank <= #names then
+			ranks[name] = rank
+			found = true
+		else
+			ranks[name] = i
+		end
+	end
+	if not found then return end
+	table.sort(names, function(a, b)
+		return if ranks[a] == ranks[b] then a < b else ranks[a] < ranks[b]
+	end)
+	content.quest_bear_order = table.concat(names, ",")
+end
+
 const function ListConfigs(): { string }
 	if not isfolder("atlas") then
 		return { DEFAULT }
@@ -181,6 +207,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	if loaded_name then
 		State.ActiveConfig = loaded_name
 	end
+	import_bear_order(content)
 
 	const changed: {
 		{
@@ -191,7 +218,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 	} = {}
 
 	for id, default in Defaults do
-		if not loaded_name and Config.IsPrivate(id) then
+		if not loaded_name and Config.IsLocal(id) then
 			continue
 		end
 

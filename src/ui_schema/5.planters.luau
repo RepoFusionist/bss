@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const UI = require("@s/ui_schema/builder")
+const Display = require("@s/utils/zhCN").Option
 const Field = require("@s/movement/field")
 
 const Nectars = require("@s/utils/constants/planters/nectars")
@@ -40,7 +41,7 @@ const function manual_planter(index: number)
 	for field_index = 1, 4 do
 		table.insert(
 			children,
-			field_dropdown(`Field {field_index}`, prefix .. "field" .. field_index, field_index == 1)
+			field_dropdown(`田地 {field_index}`, prefix .. "field" .. field_index, field_index == 1)
 		)
 	end
 
@@ -49,7 +50,7 @@ const function manual_planter(index: number)
 	table.insert(children, UI.Switch("按时间收获", prefix .. "harvest_after_time", false))
 	table.insert(children, UI.Slider("收获时间（小时）", prefix .. "time_to_harvest", 1, 16, 4))
 
-	return UI.Folder(`Planter {index}`, children, {
+	return UI.Folder(`种植器 {index}`, children, {
 		ShowIf = { Id = "planters_method", Value = "Manual" },
 	})
 end
@@ -66,7 +67,7 @@ const function cycle(index: number)
 
 	for planter_index = 1, 3 do
 		table.insert(children, UI.Space(5))
-		table.insert(children, UI.Label(`Planter {planter_index}`))
+		table.insert(children, UI.Label(`种植器 {planter_index}`))
 		table.insert(
 			children,
 			UI.Dropdown("种植器", prefix .. "planter" .. planter_index, PLANTERS_WITH_NONE, "None", {
@@ -74,10 +75,10 @@ const function cycle(index: number)
 				Width = 250,
 			})
 		)
-		table.insert(children, field_dropdown("Field", prefix .. "field" .. planter_index, true))
+		table.insert(children, field_dropdown("田地", prefix .. "field" .. planter_index, true))
 	end
 
-	return UI.Folder(`Cycle {index}`, children, {
+	return UI.Folder(`轮换组 {index}`, children, {
 		ShowIf = { Id = "planters_method", Value = "Cycles" },
 	})
 end
@@ -123,7 +124,7 @@ return UI.Tab("种植器", "rbxassetid://10747362748", {
 
 			for index, name in Nectars do
 				local key = string.lower(name)
-				table.insert(children, UI.Switch(`Farm {name} Nectar`, `planters_nectar_{key}`, false))
+				table.insert(children, UI.Switch(`采集{Display(name)}花蜜`, `planters_nectar_{key}`, false))
 				table.insert(children, UI.Slider("优先级", `planters_nectar_{key}_p`, 1, 5, index))
 				table.insert(children, UI.Slider("最小值（小时）", `planters_nectar_{key}_min`, 1, 24, 16))
 			end
@@ -138,7 +139,7 @@ return UI.Tab("种植器", "rbxassetid://10747362748", {
 	),
 
 	UI.Folder("月度奖励", {
-		UI.Label("此功能尚未完成"),
+		UI.Label("完全收获后记录冷却时间，计时为估算值。"),
 		UI.Switch("自动月度奖励", "planters_rewards_enabled", false),
 		UI.Switch("采集漩涡蜡", "planters_rewards_swirled", false),
 		UI.Dropdown("漩涡蜡种植器", "planters_rewards_swirled_p", WaxPlanters, nil, {

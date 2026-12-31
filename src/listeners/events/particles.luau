@@ -47,7 +47,8 @@ const function added(instance: Instance)
 			end
 		end
 	elseif name == "Guiding Star" then
-		guiding[instance] = {}
+		if not instance:IsA("BasePart") then return end
+		guiding[instance] = { Field = FindField(instance.Position), Position = instance.Position }
 		Cancel("guiding", StateConfig.guiding, State.Task1, "Cancelled", true)
 	elseif name == "DustBunnyInstance" and StateConfig.fuzz_bombs and instance:IsA("BasePart") then
 		const plane = instance:WaitForChild("Plane", 2)
@@ -87,12 +88,39 @@ const function removed(instance: Instance)
 		end
 	elseif name == "Guiding Star" then
 		guiding[instance] = nil
+		if State.Task1 and State.Task1.Name == "guiding" then
+			Cancel("guiding", StateConfig.guiding, State.Task1, "Cancelled", true)
+		end
 	elseif name == "DustBunnyInstance" then
 		fuzz_bombs[instance] = nil
 	end
 end
 
 const particles = workspace.Particles
+-- FieldStar can arrive before the visible part, or without one on some devices.
+const function field_star(name, data)
+	if name ~= "FieldStar" or type(data) ~= "table" or data.Type ~= "Guiding Star" then return end
+	const zone = data.Zone
+	if type(zone) ~= "string" or zone == "" then return end
+	if data.Action == "Make" then
+		const bounds = data.BoundingBox
+		local position
+		if type(bounds) == "table" and typeof(bounds.Min) == "Vector3" and typeof(bounds.Max) == "Vector3" then
+			position = (bounds.Min + bounds.Max) * 0.5
+		end
+		guiding[zone] = { Field = zone, Position = position }
+	elseif data.Action == "Destroy" then
+		for key, star in guiding do
+			if key == zone or star.Field == zone then
+				guiding[key] = nil
+			end
+		end
+	else
+		return
+	end
+	Cancel("guiding", StateConfig.guiding, State.Task1, "Cancelled", true)
+end
+Listeners.Add("field_star", require("@s/remotes").Events.LocalFX.OnClientEvent:Connect(field_star))
 Listeners.Add("particles1", particles.ChildAdded:Connect(added))
 Listeners.Add("particles2", particles.ChildRemoved:Connect(removed))
 

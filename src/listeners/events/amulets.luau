@@ -1,52 +1,11 @@
-const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Listeners = require("@s/core/listeners")
 const Remotes = require("@s/remotes")
 const Amulets = require("@s/features/amulet_rules")
 const Services = require("@s/services")
-const Question = Services.LocalPlayer.PlayerGui.ScreenGui.QuestionBox
-
-local offer_id = 0
-local last_key: string?
-local last_time = 0
-
-const function offer(rewards: { Types.AmuletData }, amulets: { [string]: Types.AmuletData? }?)
-	offer_id += 1
-	const id = offer_id
-	const group, reward, decision = Amulets.Offer(rewards, amulets or Remotes.Cache().Amulets)
-	if not group or not reward or group.Key == "kb" then
-		return
-	end
-	if group.Key == "star" then
-		Amulets.ClearRoll()
-	end
-	if decision == nil then
-		return
-	end
-	const description = Remotes.Amulets.ModsDescription(reward)
-	const key = group.Group .. ":" .. reward.Type .. ":" .. description
-	const now = os.clock()
-	if key == last_key and now - last_time < 2 then
-		return
-	end
-	last_key, last_time = key, now
-	if decision then
-		Remotes.Event.ClientAcceptAmulet(group.Group, reward.Type, description)
-		if group.Key == "star" then
-			Config.Set("star_amulet", false)
-		end
-	else
-		Remotes.Event.ClientRejectAmulet(group.Group, reward.Type)
-	end
-	if group.Key == "star" then
-		Config.RunAction("star_amulet_refresh")
-	end
-	task.delay(0.1, function()
-		if id == offer_id then
-			Remotes.RewardsPopUp.Close()
-		end
-	end)
-end
+const Rewards = require("@s/features/amulets")
+const gui = Services.LocalPlayer.PlayerGui:FindFirstChild("ScreenGui")
+const Question = gui and gui:FindFirstChild("QuestionBox")
 
 const function click(button: GuiButton)
 	const connections = getconnections(button.MouseButton1Click)
@@ -77,7 +36,9 @@ const function prompt()
 	end)
 end
 
-Listeners.Add("amulets_offer", Remotes.Events.ServerOfferReward.OnClientEvent:Connect(offer))
-Listeners.Add("amulets_prompt", Question:GetPropertyChangedSignal("Visible"):Connect(prompt))
+Listeners.Add("amulets_offer", Remotes.Events.ServerOfferReward.OnClientEvent:Connect(Rewards.Offer))
+if Question then
+	Listeners.Add("amulets_prompt", Question:GetPropertyChangedSignal("Visible"):Connect(prompt))
+end
 
 return nil

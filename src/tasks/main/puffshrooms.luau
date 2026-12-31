@@ -25,21 +25,8 @@ const function get_distance(pos: Vector3): number
 end
 
 const function is_better(a: Types.Puffshroom, b: Types.Puffshroom): boolean
-	if a.Rarity ~= b.Rarity then
-		return a.Rarity > b.Rarity
-	end
-
-	const prio_a = Puffshrooms.IsPriorityField(a.Field)
-	const prio_b = Puffshrooms.IsPriorityField(b.Field)
-
-	if prio_a ~= prio_b then
-		return prio_a
-	end
-
-	if StateConfig.puffs_high_lvl_priority and a.Level ~= b.Level then
-		return a.Level > b.Level
-	end
-
+	const preferred = Puffshrooms.Prefer(a, b)
+	if preferred ~= nil then return preferred end
 	return get_distance(a.Pos) < get_distance(b.Pos)
 end
 
@@ -104,7 +91,8 @@ end
 
 const function farm_puff(instance: Instance, data: Types.Puffshroom)
 	const console = assert(State.Console)
-	console.Status(nil, `Farming lvl {data.Level} {string.lower(data.RarityName)} puffshroom in {data.Field}`)
+	const display = require("@s/utils/zhCN").Option
+	console.Status(nil, `正在{display(data.Field)}采集 {data.Level} 级{display(data.RarityName)}砰砰蘑菇`)
 	SetField(data.Field, true)
 
 	const options: Types.Context = {
@@ -113,7 +101,18 @@ const function farm_puff(instance: Instance, data: Types.Puffshroom)
 		Range = 25,
 	}
 
+	local recheck = os.clock() + 1
 	while instance.Parent and not Context.Cancelled and RunService.Heartbeat:Wait() do
+		if os.clock() >= recheck then
+			recheck = os.clock() + 1
+			const current = Bucket[instance]
+			if StateConfig.quest_enabled and StateConfig.quest_puffs then Quests.Refresh() end
+			if not current or current.Field ~= data.Field or not Puffshrooms.IsAllowed(current) then
+				Items.PuffshroomCurrent = nil
+				return
+			end
+			options.Origin = current.Pos
+		end
 		Farm(options)
 	end
 
@@ -139,7 +138,7 @@ Manager.Add("puffshrooms", function()
 	local current = Items.PuffshroomCurrent
 	local data = if current then Bucket[current] else nil
 
-	if not data then
+	if not data or not Puffshrooms.IsAllowed(data) then
 		current, data = get_best_puff()
 		Items.PuffshroomCurrent = current
 	end

@@ -2,9 +2,20 @@
 
 基于 [Chris12089/atlasbss 主分支 ef8bd44](https://github.com/Chris12089/atlasbss/tree/ef8bd446e10f3f26641630f670824d169f239c25) 重新整合。中文界面沿用 [Bss-bee/bss](https://github.com/Bss-bee/bss/tree/36019859ddf535a6f419240cfafd29cc71bddfa5) 和本分支历次修订。各补丁的版本与冲突处理见 [UPSTREAM.md](UPSTREAM.md)。
 
-[鱼缸单文件](https://bot.sunxiaochuan258.de5.net/atlas/bss.lua) · [GitHub 单文件](https://raw.githubusercontent.com/RepoFusionist/bss/main/bss.lua) · [上次发布版](https://github.com/RepoFusionist/bss/tree/74ef3b5815d98ca62c2fc23ece515a73c6fd785c)
+[鱼缸单文件](https://bot.sunxiaochuan258.de5.net/atlas/bss.lua) · [GitHub 单文件](https://raw.githubusercontent.com/RepoFusionist/bss/main/bss.lua) · [上次发布版](https://github.com/RepoFusionist/bss/tree/36ad577faffa9a1ed7f584e158ea18793b915e43)
 
 ## 本次更新
+
+- 「战斗 → 配置甲虫王护符」重新开放属性筛选。开启「自动保留旧护符」时优先保留旧护符。没有设置筛选条件时沿用新旧护符比较。事件和战后缓存只处理同一份奖励一次。
+- 仅装备并开启滑翔翼时，自动流星雨和自动蜂王浆发放器也能使用可行路线。首次加载即按保存的采集顺序排列闪光点。「圣诞任务优先」独立作用于普通任务、优先动作、种植器和砰砰蘑菇。
+- 手动和自动进入机械熊回合都会暂停种植器。种植器会检查冒烟标记和田地退化。故障驱动器需要历史最高轮次达到 15，同一轮同名升级只买一次。
+- 砰砰蘑菇支持模型属性、数值对象、备用文字和计时。指引之星可以通过田地事件定位。移动端缺少首选视角锁定按钮时会查找备用控件。
+- Webhook 新增四类击杀、芽苗种植和采集统计，显示自动采集状态、会话累计及上次成功发送后的增量。共享配置跳过本机通知和面板设置。重连下载或编译失败时每 5 秒重试，最多尝试 5 次。
+- 旧版角色优先级在没有新顺序时自动迁移。笑脸条件支持当前田地的印记总数及分类数量。皇家果冻保护列表勾选即保护，沿用原有保存值。
+
+这次对照的上游版本仍有 17 个开关、3 个按钮及 10 个相关选项缺少完整动作，具体项目见 [上游整合记录](UPSTREAM.md)。这些选项保留原有界面和配置。
+
+## 已整合的任务和设置
 
 - 「任务」支持按剩余目标喂食、升级、购买零食、使用皇家果冻、制作、捐赠、分享果冻豆、使用物品和玩具。喂食和皇家果冻分别受独立开关控制，皇家果冻列表中勾选的蜜蜂会被保护。配对任务使用可用的配对机，会检查费用和冷却。
 - 自动任务会按已开启的角色接取任务。自动提交仍按「自动接取和提交任务」列表执行。补齐任务触发的蚂蚁挑战、Mondo 小鸡、凶恶蜜蜂和蚜虫战斗，以及砰砰蘑菇的等级和稀有度筛选。
@@ -30,8 +41,11 @@
 python tests/verify_sync.py
 luau-compile --null src
 python build.py
+python tests/verify_sync.py --bundle
 ~~~
 
-测试使用模拟的时间、界面、任务、计时器和网络返回值，未连接 Roblox、Delta 或真实翻译服务。运行环境、游戏更新和不同设备的输入行为仍需实机验证。
+最后一条命令校验单文件中的模块代码与源码构建结果一致，再用打包后的模块运行测试。椰子转换和刷新判断的独立函数用例从源码截取。若本地有包含表中主线和 57 个补丁提交及其历史的上游仓库，可运行 `python tests/verify_wiring.py <上游仓库路径>` 检查任务注册和别名。
+
+测试模拟时间、界面、任务、计时器和网络返回值，未连接 Roblox、Delta 或真实翻译服务。游戏更新和不同设备的输入行为仍需实机验证。
 
 本项目由第三方维护，保留上游版权声明，遵循 [GNU AGPL-3.0-only](LICENSE)。

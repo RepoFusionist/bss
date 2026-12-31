@@ -6,6 +6,7 @@ type CannonTime = { read Delay: number, read Duration: number }
 
 const handlers: { [string]: Handler? } = {
 	KingBeetle = require("@s/movement/pathfinding/paths/kingbeetle"),
+	Glider = require("@s/movement/pathfinding/paths/glider").Glide,
 	Glide = require("@s/movement/pathfinding/glide").Glide,
 }
 

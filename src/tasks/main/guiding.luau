@@ -13,12 +13,17 @@ const function get_field(): string?
 	local best: string?
 	local best_distance = math.huge
 
-	for star in Stars do
-		if not star:IsA("BasePart") then
-			continue
+	for star, info in Stars do
+		if type(star) ~= "string" then
+			if not star.Parent then
+				Stars[star] = nil
+				continue
+			end
+			info.Position = star.Position
+			info.Field = Field.Find(star.Position)
 		end
 
-		const field = Field.Find(star.Position)
+		const field = info.Field
 		if not field or StateConfig.guidingfieldsbl[field] or not FieldAvailable(field) then
 			continue
 		end
@@ -27,8 +32,8 @@ const function get_field(): string?
 			return field
 		end
 
-		const distance = (star.Position - pos).Magnitude
-		if distance < best_distance then
+		const distance = if info.Position then (info.Position - pos).Magnitude else math.huge
+		if not best or distance < best_distance then
 			best, best_distance = field, distance
 		end
 	end
@@ -37,6 +42,7 @@ const function get_field(): string?
 end
 
 Manager.Add("guiding", function()
+	if not StateConfig.guiding then return true end
 	const field = get_field()
 	if not field then
 		return true
@@ -47,7 +53,7 @@ Manager.Add("guiding", function()
 	end
 
 	const console = assert(State.Console)
-	console.Status(true, `正在跟随指引星采集 {require("@s/utils/zhCN").Option(field)}`)
+	console.Status(true, `正在跟随指引之星采集 {require("@s/utils/zhCN").Option(field)}`)
 	return "farm"
 end)
 
@@ -57,4 +63,5 @@ end
 
 refresh()
 Config.OnChange("guiding", refresh)
+Config.Subscribe("guidingfieldsbl", refresh)
 return nil

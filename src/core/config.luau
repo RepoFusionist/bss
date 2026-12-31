@@ -22,6 +22,7 @@ const PRIVATE_FIELDS: { [string]: boolean? } = {
 	private_server_link = true,
 	webhook_url = true,
 	webhook_graph_url = true,
+	webhook_disconnect_id = true,
 	rejoin_url = true,
 	dashboard_key = true,
 	stacker_discard = true,
@@ -30,6 +31,12 @@ const PRIVATE_FIELDS: { [string]: boolean? } = {
 
 const function IsPrivate(id: string): boolean
 	return PRIVATE_FIELDS[id] == true
+end
+
+-- Shared profiles must not turn on existing local delivery endpoints (#45).
+-- Their ordinary checkboxes and interval remain searchable in the UI.
+const function IsLocal(id: string): boolean
+	return IsPrivate(id) or id == "webhook" or id == "webhook_interval" or id == "webhook_graph" or id == "dashboard"
 end
 
 const function values_equal(a: ConfigValue?, b: ConfigValue?): boolean
@@ -123,7 +130,7 @@ const function Export(include_private: boolean?): string
 	for id, default in Defaults do
 		const current = StateConfig[id]
 
-		if (include_private or not IsPrivate(id)) and not values_equal(current, default) then
+		if (include_private or not IsLocal(id)) and not values_equal(current, default) then
 			config[id] = current
 		end
 	end
@@ -306,13 +313,13 @@ return {
 	Events = Events,
 
 	IsPrivate = IsPrivate,
+	IsLocal = IsLocal,
 	GenerateDefaults = GenerateDefaults,
 	GetSliderValue = GetSliderValue,
 	SaveConfig = SaveConfig,
 	WriteConfig = WriteConfig,
 	ValidName = ValidName,
 	Export = Export,
-	IsLocal = IsPrivate,
 
 	RunAction = RunAction,
 	RunLoadedAction = RunLoadedAction,

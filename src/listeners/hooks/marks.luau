@@ -114,6 +114,7 @@ return function()
 		if
 			not StateConfig.marks
 			and not StateConfig.hide_marks
+			and not StateConfig.smiley_marks
 			and not StateConfig.smiley_honey_marks
 			and not StateConfig.smiley_pollen_marks
 			and not StateConfig.smiley_precise_marks

@@ -82,6 +82,7 @@ Tasks.Add("home", function()
 end)
 
 OnChange("reset_stats", function()
+	require("@s/integrations/webhook_events").ResetStats()
 	last_hour_honey = 0
 	session_gain = 0
 

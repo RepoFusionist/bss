@@ -110,7 +110,9 @@ Manager.Add("quests", function(context)
 			end, StateConfig.quest_xmas_prio)
 		if target then
 			for i, quest in candidates do
-				if get_quest_field(quest) == target then
+				if get_quest_field(quest) == target
+					and (not StateConfig.quest_xmas_prio or candidates[1].Theme ~= "Xmas" or quest.Theme == "Xmas")
+				then
 					candidates = table.clone(candidates)
 					table.remove(candidates, i)
 					table.insert(candidates, 1, quest)

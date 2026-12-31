@@ -1,4 +1,5 @@
 const Manager = require("@s/core/manager")
+const Display = require("@s/utils/zhCN").Option
 const Config = require("@s/core/config")
 const StateConfig = Config.State
 
@@ -16,7 +17,7 @@ const Reach = require("@s/features/reach")
 const Farm = require("@s/tasks").Farm
 const Lift = require("@s/features/lift")
 const Core = require("@s/features/bosses_core")
-const AnswerAmulet = require("@s/features/amulets")
+const CheckKingBeetle = require("@s/features/amulets").CheckKingBeetle
 
 const CHECK_SECONDS = 15
 const SHOW_SECONDS = 20
@@ -125,7 +126,7 @@ const function died(boss: Boss): boolean
 	if State.Humanoid.Health > 0 then
 		return false
 	end
-	assert(State.Console).Warn("Died to", boss.Name, "- next try in 30 minutes")
+	assert(State.Console).Warn("被击败", Display(boss.Name), "30 分钟后重试")
 	blocked_until[boss.Name] = os.clock() + RETRY_SECONDS
 	Player.CharacterAdded:Wait()
 	task.wait(1)
@@ -212,10 +213,10 @@ Manager.Add("bosses", function()
 	end
 
 	const console = assert(State.Console)
-	console.Status(nil, "Going to", boss.Name)
+	console.Status(nil, "正在前往", Display(boss.Name))
 	if not Reach(boss.Enter, boss.Name) or boss.Inside and not boss.Inside() then
 		if not died(boss) and not Context.Cancelled then
-			console.Warn("No way to", boss.Name, "- next try in 30 minutes")
+			console.Warn("无法到达", Display(boss.Name), "30 分钟后重试")
 			blocked_until[boss.Name] = os.clock() + RETRY_SECONDS
 		end
 		return false
@@ -225,7 +226,7 @@ Manager.Add("bosses", function()
 		return (Items :: any)[boss.Key] == nil and not stopped()
 	end, SHOW_SECONDS)
 
-	console.Status(true, "Fighting", boss.Name)
+	console.Status(true, "正在战斗", Display(boss.Name))
 	const start = os.clock()
 	const place = fight(boss)
 	if died(boss) then
@@ -238,15 +239,15 @@ Manager.Add("bosses", function()
 	end, KILL_SECONDS) and not require("@s/features/timers").Read(boss.Spawner)
 
 	if place and killed then
-		console.Log("Killed", boss.Name, "in", math.round(os.clock() - start), "秒")
+		console.Log("已击败", Display(boss.Name), "耗时", math.round(os.clock() - start), "秒")
 		loot(place, boss.LootRange)
 
 		if boss.Key == "KingBeetle" and (StateConfig.amulet_kb or StateConfig.amulet_kb_old) then
 			task.wait(AMULET_SECONDS)
-			AnswerAmulet("King Beetle", "BaseProductionRate", StateConfig.amulet_kb_old)
+			CheckKingBeetle()
 		end
 	elseif not interrupted() then
-		console.Warn(boss.Name, "did not come or got away, next try in 30 minutes")
+		console.Warn(Display(boss.Name), "未出现或已离开，30 分钟后重试")
 		blocked_until[boss.Name] = os.clock() + RETRY_SECONDS
 	end
 	return false

@@ -1,4 +1,5 @@
 const Types = require("@s/types")
+const Display = require("@s/utils/zhCN").Option
 const Manager = require("@s/core/manager")
 
 const Config = require("@s/core/config")
@@ -50,7 +51,7 @@ const function notify(message: string)
 	if notified ~= message then
 		notified = message
 		const show = assert(State.Notify)
-		show("Robo Bear Challenge", message, { Type = "warning", Persistent = true })
+		show("机械熊挑战", message, { Type = "warning", Persistent = true })
 	end
 end
 
@@ -169,7 +170,8 @@ const function choose_bee(data: Types.ClientStatCache, challenge: Types.RBCChall
 		return bee, if info then info.ColorType else nil
 	end)
 
-	const rerolls = challenge.RoundBeeRerolls or 0
+	-- A replacement menu can arrive before the cached counters update.
+	const rerolls = math.max(StateRBC.BeeRerolls, challenge.RoundBeeRerolls or 0)
 	const reroll = StateConfig.rbc_reroll_bees
 		and not digital
 		and StateRBC.Retries == 0
@@ -179,6 +181,7 @@ const function choose_bee(data: Types.ClientStatCache, challenge: Types.RBCChall
 
 	RBC.Answered(os.clock())
 	if reroll then
+		StateRBC.BeeRerolls = rerolls + 1
 		Event.RoboBearReroll()
 	else
 		Event.RoboBearBeeSelect(choice or 1)
@@ -187,7 +190,7 @@ end
 
 const function choose_upgrade(data: Types.ClientStatCache, challenge: Types.RBCChallenge, skip: boolean)
 	const cogs = data.Eggs.Cog or 0
-	const rerolls = challenge.RoundUpgradeRerolls or 0
+	const rerolls = math.max(StateRBC.UpgradeRerolls, challenge.RoundUpgradeRerolls or 0)
 	local choice: number?
 	local reroll = false
 
@@ -195,16 +198,18 @@ const function choose_upgrade(data: Types.ClientStatCache, challenge: Types.RBCC
 	if not skip and StateRBC.Retries == 0 then
 		choice = RBC.ChooseUpgrade(StateRBC.Options, challenge, cogs, StateConfig, Remotes.RBCUpgrades.GetUpgrades())
 		reroll = StateConfig.rbc_reroll_upgrades
-			and StateRBC.Bought == true
+			and next(StateRBC.Purchased) ~= nil
 			and rerolls < StateConfig.rbc_reroll_upgrades_max
 			and cogs >= RBC.RerollCost(rerolls, challenge.Round)
 	end
 
 	RBC.Answered(os.clock())
 	if choice then
-		StateRBC.Bought = true
+		-- The next menu can arrive during the call. Record the name before dispatch.
+		StateRBC.Purchased[StateRBC.Options[choice][1]] = true
 		Event.RoboBearUpgradeSelect(choice)
 	elseif reroll then
+		StateRBC.UpgradeRerolls = rerolls + 1
 		Event.RoboBearReroll()
 	else
 		Event.RoboBearRoundStart()
@@ -233,7 +238,7 @@ const function buy_pass(data: Types.ClientStatCache): boolean
 		return false
 	end
 
-	status("Buying a Robo Pass")
+	status("正在购买机械熊通行证")
 	if not Move(platform.Position, toy.Name) then
 		wait_for(5)
 		return true
@@ -263,7 +268,7 @@ const function buy_drive(data: Types.ClientStatCache): boolean
 			and RBC.CanBuyDrive(name, data, honey)
 		then
 			drive_times[name] = os.clock()
-			status(`Buying a {name} Drive`)
+			status(`正在购买{Display(name)}驱动器`)
 
 			if Move(Shops.DigitalBeeShop, "Digital Bee Shop") then
 				const purchase: Types.PurchaseData = {
@@ -285,7 +290,7 @@ local failed_walks = 0
 const function talk_to_robo_bear(message: string): boolean
 	if StateRBC.Attempts >= MAX_START_ATTEMPTS then
 		StateRBC.Attempts = 0
-		notify("Couldn't start a round. Talk to Robo Bear yourself to see what they say, trying again in 2 minutes")
+		notify("无法开始本轮，请先与机械熊对话查看原因。2 分钟后重试。")
 		wait_for(120, true)
 		return true
 	end
@@ -293,7 +298,7 @@ const function talk_to_robo_bear(message: string): boolean
 	const npc = workspace.NPCs:FindFirstChild("Robo Bear")
 	const platform = if npc then npc:FindFirstChild("Platform") else nil
 	if not npc or not platform or not platform:IsA("BasePart") then
-		notify("Robo Bear isn't in this server's map, looking again in 15 seconds")
+		notify("当前地图未找到机械熊，15 秒后重试。")
 		wait_for(15, true)
 		return true
 	end
@@ -307,7 +312,7 @@ const function talk_to_robo_bear(message: string): boolean
 
 		if failed_walks >= MAX_START_ATTEMPTS then
 			failed_walks = 0
-			notify("Couldn't walk to Robo Bear, trying again in 1 minute. Standing next to them first can help")
+			notify("无法到达机械熊身边，1 分钟后重试。可以先手动走到它旁边。")
 			wait_for(60, true)
 			return true
 		end
@@ -403,7 +408,7 @@ const function play_round(
 
 	const round = challenge.Round
 	if StateConfig.rbc_quit_at_round and RBC.Completed(challenge, false) >= StateConfig.rbc_disable_at_round_min then
-		status("Quitting RBC")
+		status("正在退出机械熊挑战")
 		Event.RoboBearRoundEnd(true)
 		wait_for(3)
 		return false
@@ -419,7 +424,7 @@ const function play_round(
 
 	const progress = Remotes.QuestProgress(quest.Tasks, data)
 	if not gold_field and RBC.QuestDone(quest, progress) then
-		status(`Finishing RBC round {round}`)
+		status(`正在结束机械熊挑战第 {round} 轮`)
 		Event.RoboBearRoundEnd(false)
 		wait_for(3)
 		return false
@@ -435,7 +440,7 @@ const function play_round(
 
 	const field = gold_field or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, field_options)
 	if not field then
-		notify("No unlocked field works for this quest")
+		notify("已解锁的田地都不符合这项任务的要求。")
 		return false
 	end
 
@@ -468,7 +473,7 @@ const function play_round(
 		end
 	end
 
-	status(if gold_field then `RBC round {round}: Golden Cogmower in {field}` else `RBC round {round}: {field}`)
+	status(if gold_field then `机械熊第 {round} 轮，在{Display(field)}寻找金色齿轮割草机` else `机械熊第 {round} 轮，前往{Display(field)}`)
 	return "farm"
 end
 
@@ -477,6 +482,7 @@ Manager.Add("rbc", function(context)
 	const active = RBC.Active(data)
 	--a lost one can stay in the data
 	const challenge = if active and active.RoundState ~= "Lost" then active else nil
+	RBC.SetRound(if challenge then challenge.Round else nil)
 	const now = os.clock()
 
 	if now < next_action and not (others_can_run and StateRBC.Phase) then
@@ -489,7 +495,7 @@ Manager.Add("rbc", function(context)
 		end
 
 		RBC.ClearMenu()
-		status("RBC is over, claiming the rewards")
+		status("机械熊挑战已结束，正在领取奖励")
 		Event.RoboBearClaimRewards()
 		Remotes.CloseRBCPrompt()
 		wait_for(3)
@@ -510,7 +516,7 @@ Manager.Add("rbc", function(context)
 		and StateConfig.rbc_disable_at_round
 		and not StateConfig.rbc_quit_at_round
 	then
-		notify(`Finished round {min_round}, turned Auto RBC off`)
+		notify(`已完成第 {min_round} 轮，自动机械熊挑战已关闭。`)
 		Config.Set("rbc_enabled", false)
 		return true
 	end
@@ -523,7 +529,7 @@ Manager.Add("rbc", function(context)
 			--the prompt can stay for a moment after a menu closes
 			const wait = if StateRBC.Sent then UNKNOWN_MENU_TIME * 6 else UNKNOWN_MENU_TIME
 			if now - since > wait then
-				notify("Pick this one yourself, Auto RBC continues from the next menu")
+				notify("请手动完成这次选择，自动挑战将在下一个菜单继续。")
 			end
 			return false
 		end
@@ -563,16 +569,16 @@ Manager.Add("rbc", function(context)
 	if challenge then
 		return if buy_drive(data)
 			then false
-			else talk_to_robo_bear(`RBC round {challenge.Round} is over, starting the next one`)
+			else talk_to_robo_bear(`机械熊第 {challenge.Round} 轮已结束，正在开始下一轮`)
 	end
 
 	if amulet_waiting() then
-		notify("Keep or replace your amulet first, then Auto RBC starts the next challenge")
+		notify("请先选择保留或替换护符，随后自动开始下一次挑战。")
 		return true
 	end
 
 	if not table.find(data.Quests.Completed, "Robo1") then
-		notify(`{Player.Name} hasn't done the Repairing Robo Bear quest, it needs one of each drive`)
+		notify(`{Player.Name} 还未完成修复机械熊任务，需要每种驱动器各一个。`)
 		return true
 	end
 
@@ -580,11 +586,11 @@ Manager.Add("rbc", function(context)
 		if buy_pass(data) then
 			return false
 		end
-		notify(`{Player.Name} has no Robo Passes, Auto RBC starts once there is one`)
+		notify(`{Player.Name} 没有机械熊通行证，获得后将自动开始挑战。`)
 		return true
 	end
 
-	return talk_to_robo_bear("Starting RBC")
+	return talk_to_robo_bear("正在开始机械熊挑战")
 end)
 
 const function refresh()

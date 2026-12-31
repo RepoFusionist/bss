@@ -55,7 +55,7 @@ return function(library: Types.UI)
 		group.Parent = box
 
 		table.insert(groups, {
-			Name = string.lower(folder.Title),
+			Name = string.lower(folder.Title .. " " .. material.Name),
 			Divider = divider,
 			Frame = group,
 		})

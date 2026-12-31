@@ -1,5 +1,6 @@
 const Types = require("@s/types")
 const UI = require("@s/ui_schema/builder")
+const Display = require("@s/utils/zhCN").Option
 
 const Lobs = require("@s/utils/constants/lobs")
 const Total = #Lobs
@@ -12,7 +13,7 @@ for _, lob in Lobs do
 	const key = name:gsub(" ", "_"):lower()
 
 	const controls: { Types.SchemaItem? } = {
-		UI.Switch(name, prefix .. key, true),
+		UI.Switch(Display(name), prefix .. key, true),
 
 		UI.Slider("优先级", prefix .. key .. "_prio", 1, Total, 1, {
 			Scale = true,
@@ -21,7 +22,7 @@ for _, lob in Lobs do
 		}),
 	}
 
-	table.insert(folders, UI.Folder(name, controls))
+	table.insert(folders, UI.Folder(Display(name), controls))
 end
 
 return UI.Tab("抛射物优先级", "", folders, "lobs_open")

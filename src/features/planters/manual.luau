@@ -17,16 +17,16 @@ const function Check(): string?
 		if Values[prefix .. "harvest"] then
 			const config = Harvesting.GetConfig(prefix)
 			if not config.AtPercentage and not config.AfterTime then
-				return `You must select a harvest condition for planter {planter_index}`
+				return `请为第 {planter_index} 个种植器选择收获条件`
 			end
 			can_harvest_any = true
 		end
 	end
 
 	if not can_harvest_any then
-		return "You must enable at least one planter to harvest"
+		return "请至少为一个种植器启用自动收获"
 	elseif not can_plant_any then
-		return "You must enable at least one planter to plant"
+		return "请至少为一个种植器启用自动种植"
 	end
 	return nil
 end

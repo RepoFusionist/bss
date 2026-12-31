@@ -66,7 +66,7 @@ local function Completed(previous: { string }?, current: { string }?): string?
 	end
 	local remaining = #current - #previous - #names
 	if remaining > 0 then
-		table.insert(names, "+" .. remaining .. " more")
+		table.insert(names, `另有 {remaining} 项`)
 	end
 	return table.concat(names, "\n")
 end

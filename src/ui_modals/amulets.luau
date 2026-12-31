@@ -1,6 +1,7 @@
 const Types = require("@s/types")
 const Config = require("@s/core/config")
 const Constants = require("@s/utils/constants/amulets")
+const display = require("@s/utils/zhCN").Option
 const CreateModal = require("@s/library/elements/modal")
 const CreateDropdown = require("@s/library/elements/dropdown")
 const CreateSlider = require("@s/library/elements/slider")
@@ -57,7 +58,9 @@ return function(library: Types.UI, key: string)
 	const prefix = "amulet_" .. selected.Key
 	label(
 		box,
-		"All selected stats must meet their minimum. With no criteria, an existing amulet is kept unless Star upgrades to a higher tier."
+		if selected.Key == "kb"
+			then "所选属性必须全部达标。未设置条件时优先比较转化率。「自动保留旧护符」优先。"
+			else "所选属性必须全部达标。没有筛选条件时保留已有护符，星星护符升阶时可替换。"
 	)
 
 	const names = {}
@@ -77,7 +80,7 @@ return function(library: Types.UI, key: string)
 		if stat.Absolute then
 			const max, step = Constants.StatLimit(stat)
 			const id = prefix .. "_stat_" .. Constants.StatID(stat.Name)
-			CreateSlider(box, stat.Name .. " minimum", id, 0, max, number_value(id), set_value, {
+			CreateSlider(box, display(stat.Name) .. "最低值", id, 0, max, number_value(id), set_value, {
 				Scale = true,
 				Step = step,
 			})
@@ -88,7 +91,7 @@ return function(library: Types.UI, key: string)
 		const saved_passives = Config.Values[id]
 		CreateDropdown(
 			box,
-			"Passives",
+			"被动技能",
 			id,
 			Constants.Passives,
 			if type(saved_passives) == "table" then saved_passives else {},
@@ -102,7 +105,7 @@ return function(library: Types.UI, key: string)
 		CreateSwitch(box, "必须具备所有选中的被动技能", all, Config.Values[all] == true, set_value)
 		label(
 			box,
-			"Double passive rolls pay an extra 490 billion honey on Supreme. With a passive list, at least one (or two when double) must match unless all are required."
+			"至尊双被动每次额外消耗 4900 亿蜂蜜。勾选被动后，普通抽取至少命中一项，双被动需命中两项（只选一项时命中该项）。也可要求全部命中。"
 		)
 	end
 end

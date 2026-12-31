@@ -80,15 +80,16 @@ Manager.Add("duped_smiley", function(context)
 					all_conditions_met = false
 					break
 				end
-			elseif mark_type then
+			elseif value == "marks" or mark_type then
 				const min = if value == "festive_mark" then 1 else Config.Values[`smiley_{value}_min`]
 				if type(min) ~= "number" then
 					continue
 				end
 
 				local count = 0
+				const field = require("@s/state").FieldName
 				for i, data in Items.Mark do
-					if data.Type == mark_type and GetField(data.Position, data, Items.Mark, i) == require("@s/state").FieldName then
+					if field and (not mark_type or data.Type == mark_type) and GetField(data.Position, data, Items.Mark, i) == field then
 						count += 1
 						if count >= min then
 							break

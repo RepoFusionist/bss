@@ -224,7 +224,8 @@ const function get_next(ready: { [string]: Types.Toy }, plan: { Stop }): Route?
 			return { Name = name }
 		end
 
-		const path = GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts)
+		const glider = StateConfig.glider and (name == "Mythic Meteor Shower" or name == "Free Royal Jelly Dispenser")
+		const path = GetPath(start_pos, target, StateConfig.cannon, StateConfig.jump_shortcuts, nil, nil, glider)
 		if path then
 			return { Name = name, Waypoints = path }
 		end
@@ -238,6 +239,9 @@ end
 
 Manager.Add("toys", function(context, rbc)
 	const wealth_only = rbc == true
+	if not wealth_only and StateConfig.rbc_enabled and require("@s/features/rbc").InRound(Remotes.Cache()) then
+		return true
+	end
 
 	if not wealth_only and use_quest_toys() and has_new_quest_toy() then
 		next_wake = 0
@@ -329,7 +333,7 @@ for _, key in toy_configs do
 	Config.OnChange(key, refresh)
 end
 
-for _, key in { "quest_enabled", "quest_toys" } do
+for _, key in { "quest_enabled", "quest_toys", "cannon", "glider" } do
 	Config.Subscribe(key, function()
 		refresh()
 	end)
@@ -340,11 +344,12 @@ const function recheck() refresh() end
 Config.OnChange("printer_eggs", recheck)
 Config.OnChange("boosters_allowed", recheck)
 Config.OnChange("windshrine_amount", recheck)
+Config.OnChange("vials_min", recheck)
 
 Config.OnChange("windshrine_item", function(value, _, loaded)
 	if not loaded and not WindShrine.FindItem() then
 		const notify = assert(State.Notify)
-		notify("风之神殿", `"{value}" can't be donated`, { Type = "error" })
+		notify("风之神殿", `无法捐赠“{value}”`, { Type = "error" })
 	end
 
 	refresh()

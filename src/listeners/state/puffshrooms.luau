@@ -4,7 +4,10 @@ export type Puffshroom = {
 	read Rarity: number,
 	read RarityName: string,
 	read Level: number,
-	read TimeLabel: TextLabel,
+	read TimeLabel: TextLabel?,
+	read FirstSeen: number,
+	read ExpiresAt: number,
+	read Snapshot: number?,
 
 	read Pos: Vector3,
 	read Field: string,

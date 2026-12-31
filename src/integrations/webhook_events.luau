@@ -36,8 +36,24 @@ const titles: { [string]: string } = {
 }
 
 const entries: { Entry } = {}
+-- Keep the session summary separate from deltas waiting for delivery.
+const labels: { [string]: string } = {
+	["Total Bug Kills"] = "普通怪击杀",
+	["Total Boss Kills"] = "首领击杀",
+	["Total Windy Kills"] = "风之蜜蜂击杀",
+	["Total Vicious Kills"] = "凶恶蜂击杀",
+	["Sprouts Planted"] = "种植幼苗",
+	["Total Sprouts"] = "采集幼苗",
+	["Balloon Pollen"] = "气球花粉",
+	["Planters Harvested"] = "收获种植器",
+}
+const limited: { [string]: string } = {
+	["Balloon Pollen"] = "balloon",
+	["Planters Harvested"] = "planters",
+}
+const session: { [string]: number } = {}
 const stats: { [string]: number } = {}
-
+const versions: { [string]: number } = {}
 
 const function clean(value: unknown): string
 	if type(value) ~= "string" then
@@ -87,24 +103,46 @@ const function Record(category: string, message: unknown)
 end
 
 const function Stat(key: string, amount: number?)
-	if not Config.State.webhook or type(key) ~= "string" or key == "" then
+	if not Config.State.webhook or not labels[key] then
 		return
 	end
 	if amount ~= nil and (type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount >= math.huge) then
 		return
 	end
-	if not enabled(if key == "Balloon Pollen" then "balloon" else "planters") then return end
-	stats[key] = (stats[key] or 0) + (amount or 1)
+	const category = limited[key]
+	if category and not enabled(category) then return end
+	session[key] = (session[key] or 0) + (amount or 1)
+	if category then stats[key] = (stats[key] or 0) + (amount or 1) end
+end
+
+const function Summary(): string
+	const lines = {}
+	for key, count in session do
+		table.insert(lines, `{labels[key]}：{count}`)
+	end
+	table.sort(lines)
+	return table.concat(lines, "\n")
+end
+
+const function ResetStats(category: string?)
+	for key in labels do
+		if not category or limited[key] == category then
+			session[key] = nil
+			stats[key] = nil
+			versions[key] = (versions[key] or 0) + 1
+		end
+	end
 end
 
 const function reset()
 	table.clear(entries)
-	table.clear(stats)
+	ResetStats()
 end
 
 const function snapshot(fields)
 	local pending = {}
 	local totals = table.clone(stats)
+	const sent_versions = table.clone(versions)
 	local groups = {}
 	local budget = 3200
 	for _, event in entries do
@@ -122,7 +160,7 @@ const function snapshot(fields)
 		table.insert(fields, { name = titles[key], value = text, inline = false })
 	end
 	for key, count in totals do
-		const category = if key == "Balloon Pollen" then "balloon" else "planters"
+		const category = limited[key]
 		if enabled(category) then
 			table.insert(fields, { name = if category == "balloon" then "气球新增花粉" else "收获种植器", value = tostring(count), inline = true })
 		end
@@ -133,7 +171,9 @@ const function snapshot(fields)
 			if pending[entries[i]] then table.remove(entries, i) end
 		end
 		for key, count in totals do
-			if stats[key] then stats[key] = if stats[key] > count then stats[key] - count else nil end
+			if stats[key] and versions[key] == sent_versions[key] then
+				stats[key] = if stats[key] > count then stats[key] - count else nil
+			end
 		end
 	end
 end
@@ -146,8 +186,7 @@ for category, id in categories do
 		for i = #entries, 1, -1 do
 			if entries[i].Category == category then table.remove(entries, i) end
 		end
-		if category == "balloon" then stats["Balloon Pollen"] = nil end
-		if category == "planters" then stats["Planters Harvested"] = nil end
+		ResetStats(category)
 	end)
 end
-return { Record = Record, Stat = Stat, Snapshot = snapshot }
+return { Record = Record, Stat = Stat, Snapshot = snapshot, Summary = Summary, ResetStats = ResetStats }

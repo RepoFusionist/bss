@@ -1,4 +1,5 @@
 const Manager = require("@s/core/manager")
+const Display = require("@s/utils/zhCN").Option
 const Config = require("@s/core/config")
 const State = require("@s/state")
 const Services = require("@s/services")
@@ -44,8 +45,8 @@ Manager.Add("amulets", function(context)
 	if not Amulets.Possible(generator) then
 		if not warned and State.Notify then
 			State.Notify(
-				"Star Amulet",
-				"The selected criteria cannot roll on this generator tier.",
+				"星星护符",
+				"这台生成器的等级无法生成符合当前条件的护符。",
 				{ Type = "warning" }
 			)
 			warned = true
@@ -95,7 +96,7 @@ Manager.Add("amulets", function(context)
 	end
 	const console = State.Console
 	if console then
-		console.Status(true, "Rolling", generator.Type)
+		console.Status(true, "正在重抽", Display(generator.Type))
 	end
 	Amulets.MarkRoll(now)
 	next_roll = now + 5

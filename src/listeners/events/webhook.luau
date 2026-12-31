@@ -403,6 +403,47 @@ const function load(
 	Webhook.Record("planters", `放置 {name}{if field then "，田地 " .. field else ""}`)
 end
 
+const bugs: { [string]: boolean? } = {
+	Ladybug = true,
+	["Rhino Beetle"] = true,
+	Spider = true,
+	Mantis = true,
+	Scorpion = true,
+	Werewolf = true,
+	Aphid = true,
+	["Armored Aphid"] = true,
+	["Diamond Aphid"] = true,
+	["Rage Aphid"] = true,
+}
+const bosses: { [string]: boolean? } = {
+	["Coconut Crab"] = true,
+	["King Beetle"] = true,
+	["Stump Snail"] = true,
+	["Tunnel Bear"] = true,
+	["Giant Tunnel Bear"] = true,
+	["Mondo Chick"] = true,
+	["Commando Chick"] = true,
+	["Stick Bug"] = true,
+	Snowbear = true,
+}
+
+const function monster(data: Types.MonsterEventData)
+	if not Config.State.webhook or type(data) ~= "table" or data.Action ~= "Kill" or type(data.MonsterType) ~= "string" then
+		return
+	end
+	const mob_type = data.MonsterType
+	const amount = data.Amount or 1
+	if bugs[mob_type] then
+		Webhook.Stat("Total Bug Kills", amount)
+	elseif bosses[mob_type] then
+		Webhook.Stat("Total Boss Kills", amount)
+	elseif mob_type == "Windy Bee" then
+		Webhook.Stat("Total Windy Kills", amount)
+	elseif string.find(mob_type, "Vicious Bee", 1, true) then
+		Webhook.Stat("Total Vicious Kills", amount)
+	end
+end
+
 const function bind(key, name, callback)
 	const event = Events:FindFirstChild(name)
 	if event and event:IsA("RemoteEvent") then
@@ -410,6 +451,7 @@ const function bind(key, name, callback)
 	end
 end
 
+bind("webhook_monsters", "ServerMonsterEvent", monster)
 bind("webhook_items", "ServerItemPackEvent", item)
 bind("webhook_quests", "ServerQuestEvent", quest)
 bind("webhook_nectars", "ServerBuffEvent", buff)

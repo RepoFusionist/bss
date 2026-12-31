@@ -13,8 +13,8 @@ return function(title: string, options: Types.SwitchOptions?): boolean
 
 	local message: string?
 
-	if options.Cannon and not StateConfig.cannon then
-		message = "You must enable the red cannon"
+	if options.Cannon and not StateConfig.cannon and not (options.Glider and StateConfig.glider) then
+		message = if options.Glider then "请开启红色大炮，或装备并开启滑翔翼" else "请开启红色大炮"
 	elseif options.Bee then
 		--todo hive features
 		--[[ const bees = Config.State.hive_bee

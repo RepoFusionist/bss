@@ -19,19 +19,49 @@ const HttpService = Services.HttpService
 
 local socket: typeof(WebSocket.connect(nil :: any))?
 
-const function Send(msg: { [string]: any })
-	if not socket then
-		return
+const function clear_follow()
+	StateFollow.Field = nil
+	StateFollow.Following = nil
+	StateFollow.Followed = nil
+
+	const t1 = State.Task1
+	if t1 and t1.Name == "set_field" then
+		Context.Cancelled = true
 	end
+end
 
+local generation = 0
+local last_notice = -math.huge
+
+const function notify_disconnect()
+	if not StateConfig.webhook or not StateConfig.webhook_disconnect then return end
+	const now = os.clock()
+	if now - last_notice < 300 then return end
+	last_notice = now
+	task.spawn(require("@s/integrations/webhook").Disconnect)
+end
+
+const function disconnected(connection)
+	if socket ~= connection then return end
+	socket = nil
+	clear_follow()
+	if State.Active and StateConfig.enable_websocket then
+		assert(State.Console).Warn("WebSocket 连接已断开")
+		notify_disconnect()
+	end
+end
+
+const function Send(msg: { [string]: any })
+	const connection = socket
+	if not connection then return end
 	task.spawn(function()
-		const json = HttpService:JSONEncode(msg)
-		if _G.dev then
-			assert(State.Console).Log("Sending", json)
-		end
-
-		if socket then
-			socket:Send(json)
+		if socket ~= connection or not State.Active or not StateConfig.enable_websocket then return end
+		const ok = pcall(function()
+			connection:Send(HttpService:JSONEncode(msg))
+		end)
+		if not ok and socket == connection then
+			disconnected(connection)
+			pcall(connection.Close, connection)
 		end
 	end)
 end
@@ -54,151 +84,109 @@ const function FollowPlayer()
 	})
 end
 
-const function clear_follow()
-	StateFollow.Field = nil
-	StateFollow.Following = nil
-	StateFollow.Followed = nil
-
-	const t1 = State.Task1
-	if t1 and t1.Name == "set_field" then
-		Context.Cancelled = true
-	end
+const function graph(message: string)
+	if not StateConfig.webhook_graph or type(StateConfig.webhook_graph_url) ~= "string" then return end
+	const url = StateConfig.webhook_graph_url:match("^%s*(.-)%s*$") or ""
+	if not require("@s/integrations/webhook_transport").ValidateUrl(url) then return end
+	const name = if message:sub(2, 2) == "t" then "图表通知测试" else "Atlas BSS"
+	const json = HttpService:JSONEncode({
+		username = "Atlas BSS",
+		avatar_url = GetUrl("icon.png"),
+		embeds = { {
+			author = { name = name, icon_url = GetUrl("icon.png") },
+			image = { url = "attachment://image.png" },
+		} },
+	})
+	const formData = '--boundary\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n'
+		.. json .. "\r\n"
+		.. '--boundary\r\nContent-Disposition: form-data; name="file[0]"; filename="image.png"\r\n'
+		.. "Content-Type: image/png\r\n\r\n"
+		.. message:sub(3)
+		.. "\r\n--boundary--\r\n"
+	HttpRequest({
+		Method = "POST",
+		Url = url,
+		Headers = { ["Content-Type"] = "multipart/form-data; boundary=boundary" },
+		Body = formData,
+	}, "图表发送失败")
 end
 
-const function connect()
-	const start = os.clock()
-	const s, r = pcall(WebSocket.connect, GetUrl(tostring(Player.UserId), "websocket"))
-
-	if not State.Active then
-		return false
-	end
-
-	const console = assert(State.Console)
-	if s then
-		console.Log("Connected to websocket in", math.floor((os.clock() - start) * 100) / 100, "seconds")
-		socket = r
-	else
-		console.Error("Failed to connect to websocket:", r)
-		task.wait(15)
-
-		connect()
-		return false
-	end
-
-	socket.OnMessage:Connect(function(message)
-		-- stylua: ignore
-		if not State.Active then return end
-		const char = string.sub(message, 1, 1)
-
-		if char == "{" then
-			if _G.dev then
-				console.Log("Received", message)
-			end
-
-			const ok, content = pcall(HttpService.JSONDecode, HttpService, message)
-			if not ok or not content.type then
-				return
-			end
-
-			if content.type == "farm_field" then
-				StateFollow.Following = true
-
-				const t1 = State.Task1
-				if t1 and t1.Name == "set_field" then
-					Context.Cancelled = true
-				end
-
-				if FieldNames[content.field] and not StateConfig.follow_fields_bl[content.field] then
-					StateFollow.Field = content.field
-				end
-			elseif content.type == "follow_stop" then
-				StateFollow.Following = nil
-			elseif content.type == "followed" then
-				StateFollow.Followed = content.value
-			elseif content.type == "planter_times" then
-				--todo plantersdata.timers = content.data
-			end
-
-			if socket then
-				socket:Send(HttpService:JSONEncode({
-					_id = content._id,
-					type = "ack",
-				}))
-			end
-		elseif char == "g" and StateConfig.webhook_graph and require("@s/integrations/webhook_transport").ValidateUrl(StateConfig.webhook_graph_url) then
-			const json = HttpService:JSONEncode({
-				username = "Atlas BSS",
-				avatar_url = GetUrl("icon.png"),
-				embeds = {
-					{
-						author = {
-							name = `{if string.sub(message, 2, 2) == "t" then "Webhook Test" else "Atlas BSS"} - {identifyexecutor()}`,
-							icon_url = GetUrl("icon.png"),
-						},
-						image = {
-							url = "attachment://image.png",
-						},
-					},
-				},
-			})
-
-			const formData = '--boundary\nContent-Disposition: form-data; name="payload_json"\n\n'
-				.. json
-				.. "\n"
-				.. '--boundary\nContent-Disposition: form-data; name="file[0]"; filename="image.png"\n'
-				.. "Content-Type: image/png\n\n"
-				.. string.sub(message, 3)
-				.. "\n--boundary--"
-
-			HttpRequest({
-				Method = "POST",
-				Url = StateConfig.webhook_graph_url,
-				Headers = { ["Content-Type"] = "multipart/form-data; boundary=boundary" },
-				Body = formData,
-			}, "Failed to send graph:")
+const function receive(message: string)
+	if type(message) ~= "string" then return end
+	const char = message:sub(1, 1)
+	if char == "g" then graph(message) return end
+	if char ~= "{" then return end
+	const ok, content = pcall(HttpService.JSONDecode, HttpService, message)
+	if not ok or type(content) ~= "table" or type(content.type) ~= "string" then return end
+	if content.type == "farm_field" then
+		const field = content.field
+		if type(field) == "string" and FieldNames[field] and not StateConfig.follow_fields_bl[field] then
+			StateFollow.Following = true
+			StateFollow.Field = field
+			if State.Task1 and State.Task1.Name == "set_field" then Context.Cancelled = true end
 		end
-	end)
+	elseif content.type == "follow_stop" then
+		StateFollow.Following = nil
+		StateFollow.Field = nil
+	elseif content.type == "followed" and type(content.value) == "boolean" then
+		StateFollow.Followed = content.value
+	end
+	Send({ _id = content._id, type = "ack" })
+end
 
-	socket.OnClose:Connect(function()
-		-- stylua: ignore
-		if socket ~= r then return end
-		socket = nil
-
-		if not State.Active then
+-- PR 46's bounded-stack reconnect loop. An old callback cannot send or close
+-- the replacement socket, even if the settings changed while connect yielded.
+const function connect(id: number)
+	const console = assert(State.Console)
+	const function active()
+		return id == generation and State.Active and StateConfig.enable_websocket
+	end
+	while active() do
+		const ok, connection = pcall(function()
+			return WebSocket.connect(GetUrl(tostring(Player.UserId), "websocket"))
+		end)
+		if not active() then
+			if ok and connection then pcall(connection.Close, connection) end
 			return
 		end
-
-		console.Warn("WebSocket 连接已断开")
-		if StateConfig.webhook and StateConfig.webhook_disconnect then
-			require("@s/integrations/webhook").Disconnect()
+		if not ok or not connection then
+			console.Error("WebSocket 连接失败，15 秒后重试")
+			notify_disconnect()
+		else
+			socket = connection
+			console.Log("WebSocket 已连接")
+			connection.OnMessage:Connect(function(message)
+				if active() and socket == connection then receive(message) end
+			end)
+			connection.OnClose:Connect(function() disconnected(connection) end)
+			FollowPlayer()
+			while active() and socket == connection do task.wait(1) end
+			if socket == connection then
+				socket = nil
+				clear_follow()
+				pcall(connection.Close, connection)
+			end
 		end
-		clear_follow()
-
-		Tasks.Add("websocket", function()
-			task.wait(15)
-			connect()
-		end)
-	end)
-
-	FollowPlayer()
-	return true
+		if active() then task.wait(15) end
+	end
 end
 
 const function Close()
+	generation += 1
+	Tasks.Cancel("websocket")
 	const old = socket
+	socket = nil
 	if old then
-		socket = nil
-		old:Close()
 		clear_follow()
+		pcall(old.Close, old)
 	end
 end
 
 const function Refresh()
-	Tasks.Cancel("websocket")
 	Close()
-
-	if StateConfig.enable_websocket then
-		Tasks.Add("websocket", connect)
+	if State.Active and StateConfig.enable_websocket then
+		const id = generation
+		Tasks.Add("websocket", function() connect(id) end)
 	end
 end
 

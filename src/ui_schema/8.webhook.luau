@@ -22,7 +22,7 @@ return UI.Tab("Webhook 通知", "rbxassetid://10723426722", {
 		UI.Switch("发送数字蜜蜂驱动器", "webhook_drives", true),
 		UI.Switch("发送绅士熊商店信息", "webhook_dappershop", true),
 		UI.Switch("发送断开连接通知", "webhook_disconnect", false),
-		UI.TextBox("断开连接 Ping ID", "webhook_disconnect_id", ""),
+		UI.TextBox("断线提醒用户 ID", "webhook_disconnect_id", "", { Local = true }),
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("图表设置", {
