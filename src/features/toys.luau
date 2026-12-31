@@ -110,8 +110,24 @@ const function get_printer_egg(data: Types.ClientStatCache): string?
 	return nil
 end
 
+const function affordable(toy: Instance, data: Types.ClientStatCache): boolean
+	const cost = toy:FindFirstChild("CostAmount")
+	const category = toy:FindFirstChild("CostCategory")
+	const kind = toy:FindFirstChild("CostType")
+	if cost and (cost:IsA("IntValue") or cost:IsA("NumberValue")) then
+		const group = if category and category:IsA("StringValue") then category.Value else "Eggs"
+		const item = if kind and kind:IsA("StringValue") then kind.Value else "Ticket"
+		const inventory = (data :: any)[group]
+		const balance = if type(inventory) == "table" then inventory[item] else data[item] or inventory
+		if type(balance) ~= "number" or balance < cost.Value then
+			return false
+		end
+	end
+	return true
+end
+
 const function GetCooldown(name: string, toy: Instance, data: Types.ClientStatCache): number
-	if not checks(name, data) or name == "Glue Dispenser" and (data.Eggs.Gumdrops or 0) <= 0 then
+	if not affordable(toy, data) or not checks(name, data) or name == "Glue Dispenser" and (data.Eggs.Gumdrops or 0) <= 0 then
 		return 30
 	end
 
@@ -394,6 +410,7 @@ const function DoToy(name: string, toy: Toy, waypoints: Types.Path?): boolean
 end
 
 return {
+	Routed = {} :: { [string]: boolean? },
 	DoToy = DoToy,
 	GetCooldown = GetCooldown,
 }

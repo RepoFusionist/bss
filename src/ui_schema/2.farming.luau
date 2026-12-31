@@ -1,3 +1,4 @@
+const Priority = require("@s/features/token_priority")
 const UI = require("@s/ui_schema/builder")
 const Field = require("@s/movement/field")
 const IsBeesmas = require("@s/remotes").IsBeesmas
@@ -113,6 +114,9 @@ return UI.Tab("采集", "rbxassetid://10723407389", {
 			UI.Switch("采集数字复制代币", "duped_tokens", false, { Settings = "duped_tokens_open" }),
 
 			UI.Switch("采集蜂蜜代币", "honey_tokens", false),
+			UI.Switch("忽略蜂蜜代币", "ignore_honey_tokens", false, { Tooltip = "覆盖采集和拾取掉落时的蜂蜜代币设置" }),
+			UI.Dropdown("采集优先类别", "priority", Priority.Options, nil, { Multiple = true, Width = 250 }),
+			UI.Dropdown("拾取掉落优先类别", "priority_loot", Priority.Options, nil, { Multiple = true, Width = 250 }),
 			UI.Button("配置代币优先级", "priority_tokens_open"),
 		}, { Enabled = true }),
 

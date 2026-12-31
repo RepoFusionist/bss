@@ -8,6 +8,8 @@ const GetBuffTile = require("@s/remotes").GetBuffTile
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
+const Priority = require("@s/features/token_priority")
+const Settings = require("@s/core/config").State
 const TokensIdMap = Items.TokensIdMap
 
 Manager.Add("prio_token", function(context)
@@ -31,8 +33,13 @@ Manager.Add("prio_token", function(context)
 	const bucket_prio = field.PriorityToken
 	const bucket_items = field.ItemToken
 
-	for _, bucket in { field.Sticker, bucket_prio } do
+	for _, bucket in { field.Sticker, bucket_prio, field.Categories } do
 		for i, pos in bucket do
+			if bucket == field.Categories then
+				const token = TokensIdMap[i]
+				if not token or not Priority.Selected(Settings, token.Category, loot_only) then continue end
+				if not CheckRange(pos, context.Origin, context.Range) then continue end
+			end
 			if loot_only and bucket == bucket_prio and not bucket_items[i] then
 				continue
 			end
@@ -54,7 +61,7 @@ Manager.Add("prio_token", function(context)
 			end
 
 			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+			if not Priority.Available(Settings, token, distance, speed, now) then
 				continue
 			end
 
@@ -101,7 +108,7 @@ Manager.Add("prio_token", function(context)
 			end
 
 			const token = TokensIdMap[i]
-			if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+			if not Priority.Available(Settings, token, distance, speed, now) then
 				continue
 			end
 
@@ -115,7 +122,7 @@ Manager.Add("prio_token", function(context)
 		end
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true) and "again" else true
+	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true, nil, nil, nil, true) and "again" else true
 end, { "IgnorePrio" })
 
 Manager.EnabledTasks.prio_token = true

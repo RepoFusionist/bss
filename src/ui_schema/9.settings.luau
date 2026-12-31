@@ -24,6 +24,9 @@ return UI.Tab("设置", Utils.SettingsIcon, {
 
 	UI.Folder("自动重新加入", {
 		UI.Switch("自动重新加入", "auto_rejoin", false),
+		UI.TextBox("重连后加载的脚本地址", "rejoin_url", nil, {
+			Local = true, Tooltip = "留空使用鱼缸。只填写你信任的 HTTPS 地址，仅保存在本设备。",
+		}),
 		UI.Switch("无法重连时加入公共服务器", "auto_rejoin_public_fallback", true, {
 			Tooltip = "私人服务器不可用或无法重新加入原服务器时，加入公共服务器。",
 		}),

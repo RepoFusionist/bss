@@ -6,6 +6,7 @@ const HttpService = Services.HttpService
 const Player = Services.LocalPlayer
 
 const Transport = require("@s/integrations/webhook_transport")
+const Events = require("@s/integrations/webhook_events")
 const Payload = require("@s/integrations/webhook_payload")
 const GetUrl = require("@s/integrations").GetUrl
 const Format = require("@s/utils/format")
@@ -52,17 +53,17 @@ const function extras(quests: string?)
 			table.insert(fields, { name = name, value = value, inline = not wide })
 		end
 	end
-	add("Server Uptime", Snapshot.Server)
-	add("Session Honey", Snapshot.Gain)
-	add("Honey per Hour", Snapshot.Rate)
-	add("Honey Last Hour", Snapshot.Hour)
+	add("服务器运行时间", Snapshot.Server)
+	add("本次蜂蜜收益", Snapshot.Gain)
+	add("每小时蜂蜜", Snapshot.Rate)
+	add("过去一小时蜂蜜", Snapshot.Hour)
 	if StateConfig.webhook_balloon then
 		const ok, pollen = pcall(function()
 			const balloon = Remotes.Cache().HiveBalloon
 			return if balloon then balloon.Pollen else 0
 		end)
 		if ok and type(pollen) == "number" and pollen >= 0 and pollen < math.huge then
-			add("Hive Balloon Pollen", Format.FormatNum(pollen))
+			add("蜂巢气球花粉", Format.FormatNum(pollen))
 		end
 	end
 	if StateConfig.webhook_nectars then
@@ -77,17 +78,19 @@ const function extras(quests: string?)
 				end
 			end
 		end
-		add("Active Nectars", table.concat(lines, "\n"), true)
+		add("生效中的花蜜", table.concat(lines, "\n"), true)
 	end
-	add("Quests Completed", quests, true)
+	add("已完成任务", quests, true)
 	return fields
 end
 
 const function send(is_test: boolean, quests: string?): (boolean, string?)
 	const stats = Player:FindFirstChild("CoreStats")
+	const fields = extras(quests)
+	const acknowledge = if not is_test then Events.Snapshot(fields) else nil
 	const payload = Payload.Build({
 		Player = Player.Name,
-		Extra = extras(quests),
+		Extra = fields,
 		Uptime = Snapshot.Uptime or Format.FormatTime(os.clock() - started),
 		Honey = get_stat(stats, "Honey"),
 		Pollen = get_stat(stats, "Pollen"),
@@ -98,7 +101,10 @@ const function send(is_test: boolean, quests: string?): (boolean, string?)
 		Test = is_test,
 	})
 
-	return Transport.Send(request_fn, StateConfig.webhook_url, HttpService:JSONEncode(payload))
+	payload.allowed_mentions = { parse = {} }
+	const ok, err = Transport.Send(request_fn, StateConfig.webhook_url, HttpService:JSONEncode(payload))
+	if ok and acknowledge then acknowledge() end
+	return ok, err
 end
 
 const function Refresh()
@@ -109,7 +115,7 @@ const function Refresh()
 	end
 
 	if not Transport.ValidateUrl(StateConfig.webhook_url) then
-		notify("Webhook", "Enter a valid Discord webhook URL.", false)
+		notify("Webhook", "请输入有效的 Discord Webhook 地址。", false)
 		return
 	end
 
@@ -138,7 +144,7 @@ const function Refresh()
 				end
 
 				if failures >= 3 then
-					notify("Webhook paused", "Three requests failed. Check the URL and re-enable the webhook.", false)
+					notify("通知已暂停", "连续发送失败三次，请检查地址后重新启用。", false)
 					return
 				end
 			end
@@ -153,7 +159,7 @@ const function Test()
 
 	const now = os.clock()
 	if now - last_test < 5 then
-		notify("Webhook", "Please wait before sending another test.", false)
+		notify("Webhook", "请稍后再发送测试。", false)
 		return
 	end
 	last_test = now
@@ -161,12 +167,45 @@ const function Test()
 	Tasks.Add("webhook_test", function()
 		const ok, err = send(true, nil)
 		if State.Active then
-			notify("Webhook test", if ok then "Test message sent." else err or "Webhook request failed.", ok)
+			notify("通知测试", if ok then "测试消息已发送。" else err or "通知请求失败。", ok)
 		end
 	end)
 end
 
+local last_disconnect = -math.huge
+const function Disconnect()
+	if not StateConfig.webhook or not StateConfig.webhook_disconnect or os.clock() - last_disconnect < 30 then return end
+	last_disconnect = os.clock()
+	const id = tostring(StateConfig.webhook_disconnect_id or ""):match("^%s*(%d+)%s*$")
+	const body = { content = "Atlas WebSocket 连接已断开", allowed_mentions = { parse = {} } }
+	if id and #id >= 17 and #id <= 20 then
+		body.content = "<@" .. id .. "> " .. body.content
+		body.allowed_mentions.users = { id }
+	end
+	const ok = Transport.Send(request_fn, StateConfig.webhook_url, HttpService:JSONEncode(body))
+	if not ok then Events.Record("disconnect", "WebSocket 连接已断开") end
+end
+
+const function GraphTest()
+	if not State.Active or Tasks.Get("webhook_graph_test") then return end
+	if os.clock() - last_test < 5 then
+		notify("图表通知", "请稍后再发送测试。", false)
+		return
+	end
+	last_test = os.clock()
+	Tasks.Add("webhook_graph_test", function()
+		const body = HttpService:JSONEncode({
+			username = "Atlas BSS",
+			embeds = { { title = "Atlas 图表通知测试", description = "图表接收地址测试成功。实际图表由 WebSocket 提供。" } },
+		})
+		const ok, err = Transport.Send(request_fn, StateConfig.webhook_graph_url, body)
+		if State.Active then notify("图表通知", if ok then "测试已发送。" else err or "发送失败。", ok) end
+	end)
+end
+
 return {
+	GraphTest = GraphTest,
+	Disconnect = Disconnect,
 	Refresh = Refresh,
 	Test = Test,
 }

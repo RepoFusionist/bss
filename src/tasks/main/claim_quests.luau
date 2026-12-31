@@ -74,11 +74,23 @@ const function get_quest_title(name: string): string
 	return if type(display_name) == "string" then display_name else name
 end
 
-const function get_ready_quest(npc: Types.Npc, data: Types.ClientStatCache): (string?, string?)
+const Quests = require("@s/features/quests")
+
+-- Explicit quest_claim selections work independently. An enabled quest giver
+-- also allows starting their eligible quests, but never auto-claims rewards.
+const function can_start(event, name, explicit)
+	if explicit then return true end
+	if event.Type == "Repeat Quest" then return Quests.NpcEnabled(name, true) end
+	const quest = Remotes.QuestData[event.Quest]
+	return quest and not quest.Hidden and (quest.Theme ~= "Xmas" or StateConfig.quest_xmas)
+		and Quests.NpcEnabled(name, quest.Repeatable == true)
+end
+
+const function get_ready_quest(npc: Types.Npc, data: Types.ClientStatCache, name: string, explicit: boolean?): (string?, string?)
 	const index, phase = Remotes.GetNextEventPhase(npc.Name, data)
 	const event = if index then npc.Events[index] else nil
 
-	if event and (phase == "Start" or phase == "Finish") then
+	if event and ((phase == "Start" and can_start(event, name, explicit)) or (phase == "Finish" and explicit)) then
 		if event.Type == "Single Quest" then
 			return phase, get_quest_title(event.Quest)
 		elseif event.Type == "Repeat Quest" then
@@ -87,7 +99,7 @@ const function get_ready_quest(npc: Types.Npc, data: Types.ClientStatCache): (st
 	end
 
 	const override, override_phase = Remotes.ResolveOverrideEvent(npc.Name)
-	if override and override.Type == "Single Quest" and (override_phase == "Start" or override_phase == "Finish") then
+	if override and override.Type == "Single Quest" and ((override_phase == "Start" and can_start(override, name, explicit)) or (override_phase == "Finish" and explicit)) then
 		return override_phase, get_quest_title(override.Quest)
 	end
 
@@ -135,7 +147,17 @@ Manager.Add("claim_quests", function(context)
 	const data = Remotes.Cache()
 	const ready: { Ready } = {}
 
-	for name in StateConfig.quest_claim do
+	const names = table.clone(StateConfig.quest_claim)
+	if StateConfig.quest_enabled then
+		for name, npc in Remotes.NPCData do
+			if type(name) == "string" and type(npc) == "table" and type(npc.Events) == "table"
+				and (Quests.NpcEnabled(name, false) or Quests.NpcEnabled(name, true)) then
+				names[name] = true
+			end
+		end
+	end
+	for name, selected in names do
+		if not selected then continue end
 		if os.clock() < (retry_at[name] or 0) or not is_unlocked(name, data) then
 			continue
 		end
@@ -145,7 +167,7 @@ Manager.Add("claim_quests", function(context)
 			continue
 		end
 
-		const phase, title = get_ready_quest(npc, data)
+		const phase, title = get_ready_quest(npc, data, name, StateConfig.quest_claim[name])
 		if phase then
 			table.insert(ready, { Name = name, Npc = npc, Phase = phase, Title = title })
 		end
@@ -174,10 +196,11 @@ end, { "Passive" })
 const function refresh()
 	table.clear(retry_at)
 	next_check = 0
-	Manager.Cancel("claim_quests", next(StateConfig.quest_claim) ~= nil, State.Task1, "Cancelled", true)
+	Manager.Cancel("claim_quests", StateConfig.quest_enabled or next(StateConfig.quest_claim) ~= nil, State.Task1, "Cancelled", true)
 end
 
 refresh()
 Config.OnChange("quest_claim", refresh)
+Config.Subscribe("quest_enabled", refresh)
 
 return nil

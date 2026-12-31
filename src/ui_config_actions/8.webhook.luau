@@ -21,5 +21,6 @@ OnChange("webhook_url", Webhook.Refresh)
 OnChange("webhook_interval", Webhook.Refresh)
 OnChange("webhook_quest_done", Webhook.Refresh)
 OnChange("webhook_test", Webhook.Test)
+OnChange("webhook_graph_test", Webhook.GraphTest)
 
 return Webhook.Refresh

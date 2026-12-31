@@ -194,3 +194,27 @@ local c=a.keep_away_core()
 assert(c.LeadsInto(vec.new(0,0,0),vec.new(20,0,0),vec.new(10,0,0),4))
 assert(not c.LeadsInto(vec.new(0,0,0),vec.new(-20,0,0),vec.new(10,0,0),4))
 print("Mondo: bee gate, delay, fight, return and shared movement geometry ok")
+set("mondo",false)
+set("quest_mobs",true)
+quests.State.Priority={{Type="Mob",MonsterType="Mondo Chick"}}
+items.Mondo=node("Mondo Chick")
+tick("farm")
+assert(state.FieldName=="Mountain Top Field")
+quests.State.Priority={}
+tick("farm") tick("farm")
+assert(state.FieldName==cfg.field)
+items.Mondo=nil
+local aphid=node("Aphid")
+aphid.Class="Model"
+aphid.HumanoidRootPart=node("HumanoidRootPart",state.Root.Position.X)
+items.Aphid[aphid]={Field=state.FieldName,Root=aphid.HumanoidRootPart}
+quests.State.Priority={{Type="Mob",MonsterType="Aphid"}}
+tick("farm")
+assert(visits[#visits][4]==aphid.HumanoidRootPart.Position)
+quests.State.Priority={}
+tick("farm")
+assert(not visits[#visits][4])
+items.Aphid[aphid]=nil
+set("quest_mobs",false)
+set("mondo",true)
+print("Quest-only Mondo, Aphid, stop after completion and resume farming OK")

@@ -68,9 +68,8 @@ const function Equip(item: string, silent: boolean?): boolean
 		return true
 	end
 
-	if not silent then
-		const console = assert(State.Console)
-		console.Status(nil, "Equiping", item)
+	if not silent and State.Console then
+		State.Console.Status(nil, "正在装备", item)
 	end
 
 	for i = 1, 4 do
@@ -98,8 +97,7 @@ const function Equip(item: string, silent: boolean?): boolean
 		task.wait(0.25)
 		return true
 	else
-		const console = assert(State.Console)
-		console.Error("Failed to equip", item)
+		if State.Console then State.Console.Error("装备失败", item) end
 
 		failed_end_times[item] = os.clock() + 60
 		return true

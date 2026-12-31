@@ -28,6 +28,9 @@ export type QuestData = {
 	Planter: string?,
 	Item: string?,
 	NectarType: string?,
+	Level: number?,
+	BeeType: string?,
+	Rarity: string?,
 }
 
 export type StateQuests = {
@@ -47,7 +50,7 @@ export type StateQuests = {
 }
 
 const REFRESH_INTERVAL = 0.25
-local last_refresh = 0
+local last_refresh = -math.huge
 local bear_order: { string } = {}
 
 const StateQuests: StateQuests = {
@@ -59,6 +62,123 @@ const StateQuests: StateQuests = {
 	Items = {},
 	Tasks = {},
 }
+
+const TREATS =
+	{ "Treat", "SunflowerSeed", "Blueberry", "Strawberry", "Pineapple", "Bitterberry", "MoonCharm", "GingerbreadBear" }
+const RECIPES = { "Gumdrops", "MoonCharm", "Oil", "Enzymes", "RedExtract", "BlueExtract", "Glue" }
+const RJ_BEES = { "Basic", "Bomber", "Brave", "Bumble", "Cool", "Hasty", "Looker", "Rad", "Rascal", "Stubborn" }
+
+const function remaining(quest: QuestData): number
+	const progress = quest.Progress
+	if progress and type(progress[2]) == "number" and type(progress[3]) == "number" then
+		return math.max(0, math.ceil(progress[3] - progress[2]))
+	end
+	return if type(quest.Amount) == "number" then math.max(0, math.ceil(quest.Amount)) else 1
+end
+
+const function treat(item: string?): boolean
+	if not item then
+		return false
+	end
+	for _, name in TREATS do
+		if name == item then
+			return true
+		end
+	end
+	return item == "StarTreat" or item == "AtomicTreat" or item == "Neonberry" or item == "AgedGingerbreadBear"
+end
+
+const function feed_item(item: string?, inventory: { [string]: number? }): string?
+	if item then
+		return if (inventory[item] or 0) > 0 then item else nil
+	end
+	for _, name in TREATS do
+		if (inventory[name] or 0) > 0 then
+			return name
+		end
+	end
+	return nil
+end
+
+const function bee_target(
+	honeycomb: { [string]: { [string]: Types.BeeFile? }? }?,
+	level: number?,
+	kind: string?,
+	blacklist: { [string]: boolean? }?,
+	rj: boolean?
+): (number?, number?)
+	if not honeycomb then
+		return nil, nil
+	end
+	local best_x: number?
+	local best_y: number?
+	local best_level = math.huge
+	for x = 1, 5 do
+		const column = honeycomb["x" .. x]
+		if not column then
+			continue
+		end
+		for y = 1, 10 do
+			const bee = column["y" .. y]
+			if not bee or type(bee.Type) ~= "string" or (kind and bee.Type ~= kind) then
+				continue
+			end
+			const current = if type(bee.Lvl) == "number" then bee.Lvl else 1
+			if level and current >= level then
+				continue
+			end
+			if rj then
+				if bee.Gifted or (bee.Traits and table.find(bee.Traits, "Gifted")) then
+					continue
+				end
+				if
+					not table.find(RJ_BEES, bee.Type)
+					or (blacklist and (blacklist[bee.Type .. "Bee"] or blacklist[bee.Type]))
+				then
+					continue
+				end
+			end
+			if current < best_level then
+				best_x, best_y, best_level = x, y, current
+			end
+		end
+	end
+	return best_x, best_y
+end
+
+const function treat_cost(purchases: number, amount: number): number
+	local cost = 0
+	for index = 1, amount do
+		cost += math.min(10000, 100 * (purchases + index))
+	end
+	return cost
+end
+
+const function recipe(
+	get: (string) -> { Ingredients: { { Category: string, Type: string, Amount: number } } }?,
+	inventory: { [string]: number? },
+	wanted: number,
+	eligible: (string) -> boolean
+): (string?, number)
+	for _, name in RECIPES do
+		const data = get(name)
+		if not data or not eligible(name) then
+			continue
+		end
+		local amount = wanted
+		for _, item in data.Ingredients do
+			if item.Category ~= "Eggs" or type(item.Amount) ~= "number" or item.Amount <= 0 then
+				amount = 0
+				break
+			end
+			amount = math.min(amount, math.floor((inventory[item.Type] or 0) / item.Amount))
+		end
+		if amount > 0 then
+			return name, amount
+		end
+	end
+	return nil, 0
+end
 
 const function npc_enabled(npc: string, repeatable: boolean)
 	return npc == "Black Bear" and not repeatable and StateConfig.quest_blackbear
@@ -93,7 +213,7 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 			return if StateConfig.quest_goo then "Goo" else nil
 		end
 	elseif task_info.Type == "Defeat Monsters" then
-		if string.find(task_info.MonsterType, "Ant", 1, true) then
+		if string.find(task_info.MonsterType or "", "Ant", 1, true) then
 			return StateConfig.quest_ants and "Ant" or nil
 		else
 			return if StateConfig.quest_mobs then "Mob" else nil
@@ -103,7 +223,7 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 			return "Duped"
 		elseif StateConfig.quest_rage_tokens and task_info.Tag == "Rage" then
 			return "Rage"
-		elseif StateConfig.quest_planters and task_info.Tag and string.find(task_info.Tag, "Planter", 1, true) then
+		elseif StateConfig.quest_planters and type(task_info.Tag) == "string" and string.find(task_info.Tag, "Planter", 1, true) then
 			return "Planter Tokens"
 		end
 	elseif task_info.Type == "Use Toy" then
@@ -126,13 +246,19 @@ const function get_quest_type(task_info: Types.QuestTask): string?
 	elseif task_info.Type == "Use Items" then
 		if task_info.Item == "RoyalJelly" then
 			return if StateConfig.quest_rj then "RJ" else nil
+		elseif treat(task_info.Item) then
+			return if StateConfig.quest_feed_bees then "Feed" else nil
 		else
 			return if StateConfig.quest_items then "Items" else nil
 		end
+	elseif task_info.Type == "Feed Treats" then
+		return if StateConfig.quest_feed_bees then "Feed" else nil
 	elseif task_info.Type == "Have Bees" then
-		return if StateConfig.quest_level_bees and task_info.Level then "Level" else nil
+		return if StateConfig.quest_level_bees and type(task_info.Level) == "number" then "Level" else nil
 	elseif task_info.Type == "Collect Items" then
-		return if StateConfig.quest_planters and task_info.Source == "Planter" then "Planter Items" else nil
+		const source = task_info.Source
+		const planter = source == "Planter" or (type(source) == "table" and table.find(source, "Planter") ~= nil)
+		return if StateConfig.quest_planters and planter then "Planter Items" else nil
 	elseif task_info.Type == "Collect Nectar" then
 		return if StateConfig.quest_planters and task_info.NectarType then "Planter Nectar" else nil
 	end
@@ -285,6 +411,13 @@ const function Refresh()
 						Title = display_name or quest_data.Name,
 						Description = description,
 						Theme = quest_data.Theme,
+						NPC = quest_data.NPC,
+						Item = task_info.Item,
+						Progress = task_prog,
+						Amount = task_prog[3] or (if type(task_info.Amount) == "number" then task_info.Amount else nil),
+						BeeType = task_info.BeeType,
+						Level = if type(task_info.Level) == "number" then task_info.Level else nil,
+						Rarity = task_info.Rarity,
 					}
 
 					if quest_type == "Farm" or quest_type == "Goo" then
@@ -307,9 +440,6 @@ const function Refresh()
 							continue
 						end
 
-						quest.Amount = task_prog[3]
-						quest.Progress = task_prog
-						quest.NPC = quest_data.NPC
 
 						if is_zone then
 							quest.Type2 = "Field"
@@ -326,7 +456,6 @@ const function Refresh()
 							continue
 						end
 
-						quest.NPC = quest_data.NPC
 						quest.Field = field
 						table.insert(list, quest)
 					elseif quest_type == "Petals" then
@@ -338,26 +467,23 @@ const function Refresh()
 
 						if field and FieldNames[field] then
 							quest.Field = field
-							quest.NPC = quest_data.NPC
+
 							table.insert(list, quest)
 						elseif not field and color then
 							quest.Color = color
-							quest.NPC = quest_data.NPC
+
 							table.insert(list, quest)
 						end
-					elseif quest_type == "Items" and string.find(quest.Description, "Feed", 1, true) then
-						quest.Type = "Feed"
-						quest.Progress = task_prog
-						table.insert(priority, quest)
 					elseif quest_type == "Items" then
-						StateQuests.Items[task_info.Item] = true
-					elseif
-						quest_type == "Craft"
-						or quest_type == "Share"
-						or quest_type == "RJ"
-						or quest_type == "Donate"
-					then
-						quest.Progress = task_prog
+						if string.find(quest.Description, "Feed", 1, true) then
+							if not StateConfig.quest_feed_bees then continue end
+							quest.Type = "Feed"
+						elseif task_info.Item then
+							StateQuests.Items[task_info.Item] = true
+						end
+						table.insert(priority, quest)
+					elseif quest_type == "Feed" or quest_type == "Level" or quest_type == "RJ"
+						or quest_type == "Donate" or quest_type == "Craft" or quest_type == "Share" then
 						table.insert(priority, quest)
 					elseif quest_type == "Puffshrooms" then
 						quest.Field = task_info.Zone
@@ -367,7 +493,7 @@ const function Refresh()
 					elseif quest_type == "Mob" then
 						quest.MonsterType = task_info.MonsterType
 						table.insert(priority, quest)
-					elseif quest_type == "Toy" then
+					elseif quest_type == "Toy" and task_info.Toy then
 						quest.Toy = task_info.Toy
 						StateQuests.Toys[task_info.Toy] = true
 						table.insert(priority, quest)
@@ -383,11 +509,9 @@ const function Refresh()
 							table.insert(planters, quest)
 						end
 					elseif quest_type == "Planter Items" then
-						quest.Item = task_info.Item
 						table.insert(planters, quest)
 					elseif quest_type == "Planter Nectar" then
 						quest.NectarType = task_info.NectarType
-						quest.Progress = task_prog
 						table.insert(planters, quest)
 					end
 				end
@@ -398,6 +522,7 @@ const function Refresh()
 	last_refresh = os.clock()
 	bear_order = ParseBears(StateConfig.quest_bear_order)
 	table.sort(list, compare)
+	if StateConfig.quest_bear_priority then table.sort(priority, compare) end
 
 	--nectar last
 	table.sort(planters, function(a, b)
@@ -405,8 +530,17 @@ const function Refresh()
 	end)
 end
 
+const function Wants(name: string): boolean
+	if not StateConfig.quest_enabled then return false end
+	const ant = name == "Ant"
+	if not (if ant then StateConfig.quest_ants else StateConfig.quest_mobs) then return false end
+	Refresh()
+	const combat = require("@s/features/boss_core")
+	return if ant then combat.QuestAnt(StateQuests.Priority) else combat.QuestMob(name, StateQuests.Priority)
+end
+
 const function Reset()
-	last_refresh = 0
+	last_refresh = -math.huge
 	StateQuests.Current = nil
 	table.clear(StateQuests.Tasks)
 end
@@ -415,4 +549,11 @@ return {
 	State = StateQuests,
 	Refresh = Refresh,
 	Reset = Reset,
+	NpcEnabled = npc_enabled,
+	Wants = Wants,
+	Remaining = remaining,
+	FeedItem = feed_item,
+	BeeTarget = bee_target,
+	Recipe = recipe,
+	TreatCost = treat_cost,
 }

@@ -47,7 +47,7 @@ Manager.Add("guiding", function()
 	end
 
 	const console = assert(State.Console)
-	console.Status(true, `正在采集 {field} (guiding star)`)
+	console.Status(true, `正在跟随指引星采集 {require("@s/utils/zhCN").Option(field)}`)
 	return "farm"
 end)
 

@@ -14,6 +14,7 @@ const DEFAULT = "default"
 
 const OLD_IDS: { [string]: string? } = {
 	fuzz_bombs = "fuzzbombs",
+	planters_nectar_harvest_at_percentage = "planters_nectar_harvest_atpercentage",
 }
 
 const function ListConfigs(): { string }
@@ -38,6 +39,7 @@ const function ListConfigs(): { string }
 		table.insert(names, DEFAULT)
 	end
 
+	table.sort(names)
 	return names
 end
 
@@ -56,6 +58,7 @@ const function validate_name(name: string): (boolean, string?)
 end
 
 const function CreateConfig(name: string): (boolean, string?)
+	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if isfile(`atlas/{name}.json`) then
 		return false, "Config already exists"
 	end
@@ -72,6 +75,7 @@ const function CreateConfig(name: string): (boolean, string?)
 end
 
 const function DeleteConfig(name: string): (boolean, string?)
+	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if name == State.ActiveConfig then
 		return false, "Cannot delete the active config"
 	end
@@ -88,6 +92,7 @@ const function DeleteConfig(name: string): (boolean, string?)
 end
 
 const function read_config(name: string, save: boolean): (string?, string?)
+	if not (Config.ValidName(name)) then return nil, "配置名称无效" end
 	-- stylua: ignore start
 	const path = `atlas/{name}.json`
 	if not isfile(path) then return nil, "Config file not found" end
@@ -118,6 +123,7 @@ const function copy_config(name: string, new_name: string): (boolean, string?)
 end
 
 const function DuplicateConfig(name: string): (boolean, string?)
+	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	local new_name = `{name}_copy`
 	while isfile(`atlas/{new_name}.json`) do
 		new_name = `{new_name}_copy`
@@ -132,6 +138,7 @@ const function DuplicateConfig(name: string): (boolean, string?)
 end
 
 const function RenameConfig(old_name: string, new_name: string): (boolean, string?)
+	if not (Config.ValidName(old_name) and Config.ValidName(new_name)) then return false, "配置名称无效" end
 	if isfile(`atlas/{new_name}.json`) then
 		return false, "Config already exists"
 	end
@@ -155,6 +162,7 @@ const function RenameConfig(old_name: string, new_name: string): (boolean, strin
 end
 
 const function SaveToConfig(name: string): (boolean, string?)
+	if not (Config.ValidName(name)) then return false, "配置名称无效" end
 	if not isfile(`atlas/{name}.json`) then
 		return false, "Config file not found"
 	end
@@ -190,7 +198,7 @@ const function ImportJSON(json_string: string, loaded_name: string?): (boolean, 
 		const old = StateConfig[id]
 		const old_id = OLD_IDS[id]
 		const import: unknown = if content[id] == nil and old_id then content[old_id] else content[id]
-		local new = default
+		local new = if type(default) == "table" then table.clone(default) else default
 
 		if type(import) == "table" and type(default) == "table" then
 			const selected: { [string]: (boolean | number)? } = {}

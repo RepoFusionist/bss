@@ -10,6 +10,8 @@ const Hit = require("@s/tasks/farm/utils/hit")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
+const Priority = require("@s/features/token_priority")
+const Settings = require("@s/core/config").State
 const TokensIdMap = Items.TokensIdMap
 
 const function get_token(
@@ -57,7 +59,7 @@ const function get_token(
 
 			if skip_overlap or CheckOverlap(pos) then
 				const token = TokensIdMap[i]
-				if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+				if not Priority.Available(Settings, token, distance, speed, now) then
 					continue
 				end
 
@@ -111,7 +113,7 @@ const function get_token(
 				end
 
 				const token = TokensIdMap[i]
-				if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+				if not Priority.Available(Settings, token, distance, speed, now) then
 					continue
 				end
 
@@ -155,7 +157,7 @@ Manager.Add("token", function(context)
 		id_bucket, id, nearest, nearestd = get_token(context, field, nearestd, start_pos, speed, now)
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true) else true
+	return if nearest and id then FarmParticle(nearest, 4, id_bucket, id, true, nil, nil, nil, true) else true
 end)
 
 Manager.EnabledTasks.token = true

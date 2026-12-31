@@ -2,9 +2,17 @@
 
 基于 [Chris12089/atlasbss 主分支 ef8bd44](https://github.com/Chris12089/atlasbss/tree/ef8bd446e10f3f26641630f670824d169f239c25) 重新整合。中文界面沿用 [Bss-bee/bss](https://github.com/Bss-bee/bss/tree/36019859ddf535a6f419240cfafd29cc71bddfa5) 和本分支历次修订。各补丁的版本与冲突处理见 [UPSTREAM.md](UPSTREAM.md)。
 
-[鱼缸单文件](https://bot.sunxiaochuan258.de5.net/atlas/bss.lua) · [GitHub 单文件](https://raw.githubusercontent.com/RepoFusionist/bss/main/bss.lua) · [上次发布版](https://github.com/RepoFusionist/bss/tree/fb22d96791c3255dec5023642affa17b61b40a01)
+[鱼缸单文件](https://bot.sunxiaochuan258.de5.net/atlas/bss.lua) · [GitHub 单文件](https://raw.githubusercontent.com/RepoFusionist/bss/main/bss.lua) · [上次发布版](https://github.com/RepoFusionist/bss/tree/74ef3b5815d98ca62c2fc23ece515a73c6fd785c)
 
 ## 本次更新
+
+- 「任务」支持按剩余目标喂食、升级、购买零食、使用皇家果冻、制作、捐赠、分享果冻豆、使用物品和玩具。喂食和皇家果冻分别受独立开关控制，皇家果冻列表中勾选的蜜蜂会被保护。配对任务使用可用的配对机，会检查费用和冷却。
+- 自动任务会按已开启的角色接取任务。自动提交仍按「自动接取和提交任务」列表执行。补齐任务触发的蚂蚁挑战、Mondo 小鸡、凶恶蜜蜂和蚜虫战斗，以及砰砰蘑菇的等级和稀有度筛选。
+- 「玩具」按允许列表、剩余时间、目标层数和库存选择骰子与闪光粉。「采集」可分别选择采集和拾取掉落的优先类别。「忽略蜂蜜代币」优先于「采集蜂蜜代币」。月度种植器奖励可独立开启。机械熊挑战可使用材料配置。
+- 旧配置会保留原开关状态。首次运行前，请检查任务消耗、记忆配对、增益道具和通知类别，先前未生效的选项现在会执行。图表测试单独验证图表通知地址，图像由 WebSocket 提供。
+- 重连默认继续从鱼缸加载。自定义 HTTPS 地址仅保存在本机的 `atlas/_rejoin_url.txt`，不会随共享配置导入或导出。设置留空可恢复默认地址。
+
+## 已保留的功能和修复
 
 - 在「玩具 → 记忆配对」中设置自动翻牌、物品黑名单和稀有物品优先级。进入牌盘会暂时隐藏 Atlas，关闭后恢复。触摸或点击卡牌可手动接管本局。选牌长时间未确认时，停止本局的自动翻牌。
 - 「采集 → 自动采集」是任务循环总开关。勾选战斗目标后，可在「战斗 → 普通怪刷新」查看出战状态。普通怪计时归零后会留出生成时间。普通采集可被打断，转化和首领战保持原有优先级。开启高层增益期间优先采集会推迟普通怪任务。
@@ -20,6 +28,7 @@
 
 ~~~sh
 python tests/verify_sync.py
+luau-compile --null src
 python build.py
 ~~~
 

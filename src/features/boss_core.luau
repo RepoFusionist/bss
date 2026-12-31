@@ -9,6 +9,36 @@ const BOSSES: { Boss } = {
 	{ Name = "Stump Snail", Key = "StumpSnail", Spawner = "StumpSnail", Config = "snail", Field = "Stump Field" },
 }
 
+const MOBS: { [string]: string } = {
+	Ladybug = "ladybug",
+	["Rhino Beetle"] = "beetle",
+	Spider = "spider",
+	Mantis = "mantis",
+	Scorpion = "scorpion",
+	Werewolf = "werewolf",
+}
+
+const function mob_config(name: string): string?
+	for key, config in MOBS do
+		if name:lower():find(key:lower(), 1, true) then
+			return config
+		end
+	end
+	return nil
+end
+
+const function quest_ant(quests: { read CombatQuest }?): boolean
+	if not quests then
+		return false
+	end
+	for _, quest in quests do
+		if quest.Type == "Ant" then
+			return true
+		end
+	end
+	return false
+end
+
 const function quest_mob(name: string, quests: { read CombatQuest }?): boolean
 	if not quests then
 		return false
@@ -29,4 +59,4 @@ const function model_key(name: string): string?
 	return nil
 end
 
-return { Bosses = BOSSES, QuestMob = quest_mob, ModelKey = model_key }
+return { MobConfig = mob_config, QuestAnt = quest_ant, Bosses = BOSSES, QuestMob = quest_mob, ModelKey = model_key }

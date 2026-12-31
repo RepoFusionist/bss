@@ -37,11 +37,13 @@ const function target(part: Instance?, dormant: boolean): Target?
 	return { part = part, field = field, dormant = dormant }
 end
 
-const function choose(): Target?
-	const daily = Settings.vicious_daily and Daily.Claimed()
+const function choose(quest_only: boolean): Target?
+	const daily = not quest_only and Settings.vicious_daily and Daily.Claimed()
 	const v = Items.Vicious
 	if v then
-		if not v.Instance.Parent or v.Lvl < Settings.vicious_min or v.Lvl > Settings.vicious_max
+		if not v.Instance.Parent then return nil end
+		if quest_only then return target(v.Root, false) end
+		if v.Lvl < Settings.vicious_min or v.Lvl > Settings.vicious_max
 			or (Settings.vicious_gifted and not v.Gifted)
 			or (daily and not (v.Gifted and Settings.vicious_ignore)) then return nil end
 		return target(v.Root, false)
@@ -51,6 +53,10 @@ const function choose(): Target?
 	const particles = workspace:FindFirstChild("Particles")
 	const thorns = particles and particles:FindFirstChild("WTs")
 	return target(thorns and thorns:FindFirstChild("WaitingThorn"), true)
+end
+
+const function requested(): boolean
+	return require("@s/features/quests").Wants("Vicious Bee")
 end
 
 Manager.Add("vicious", function(context)
@@ -67,7 +73,8 @@ Manager.Add("vicious", function(context)
 		return "farm"
 	end
 	lootUntil = 0
-	const bee = choose()
+	if not Settings.vicious and not requested() then return true end
+	const bee = choose(not Settings.vicious)
 	last = bee
 	if not bee then
 		seeking = nil
@@ -106,9 +113,11 @@ const function refresh()
 	if not Settings.vicious then
 		last, seeking, lootUntil = nil, nil, 0
 	end
-	Manager.Cancel("vicious", Settings.vicious, State.Task1, "Cancelled", true)
+	Manager.Cancel("vicious", Settings.vicious or (Config.State.quest_enabled and Config.State.quest_mobs), State.Task1, "Cancelled", true)
 end
 
 Config.Subscribe("vicious", refresh)
 refresh()
+Config.Subscribe("quest_enabled", refresh)
+Config.Subscribe("quest_mobs", refresh)
 return nil

@@ -429,6 +429,10 @@ const function play_round(
 		return false
 	end
 
+	if StateConfig.rbc_materials then
+		require("@s/features/materials").Run(context, { UseConfig = true, Skip = true }, data, true)
+	end
+
 	const field = gold_field or RBC.ChooseField(quest, progress, StateConfig.rbc_preset, field_options)
 	if not field then
 		notify("No unlocked field works for this quest")

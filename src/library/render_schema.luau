@@ -60,7 +60,7 @@ const function create_search_item(
 		Kind = kind,
 		ID = id,
 		Blacklist = blacklist,
-		SearchText = string.lower(`{title}{id or ""}`),
+		SearchText = string.lower(`{title} {path} {id or ""}`),
 		IsAvailable = is_available,
 		NavigateTo = navigate_to,
 	}

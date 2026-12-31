@@ -13,18 +13,18 @@ type Data = {
 
 local function Build(data: Data)
 	local fields = {
-		{ name = "Player", value = data.Player, inline = false },
-		{ name = "Uptime", value = data.Uptime, inline = true },
-		{ name = "Honey", value = data.Honey or "Unavailable", inline = true },
-		{ name = "Pollen", value = data.Pollen or "Unavailable", inline = true },
+		{ name = "玩家", value = data.Player, inline = false },
+		{ name = "运行时间", value = data.Uptime, inline = true },
+		{ name = "蜂蜜", value = data.Honey or "暂无数据", inline = true },
+		{ name = "花粉", value = data.Pollen or "暂无数据", inline = true },
 	}
 
 	if data.Capacity then
-		table.insert(fields, { name = "Capacity", value = data.Capacity, inline = true })
+		table.insert(fields, { name = "容量", value = data.Capacity, inline = true })
 	end
 
 	if data.Field and data.Field ~= "" then
-		table.insert(fields, { name = "Field", value = data.Field, inline = true })
+		table.insert(fields, { name = "田地", value = data.Field, inline = true })
 	end
 
 	for _, field in ipairs(data.Extra or {}) do
@@ -37,8 +37,8 @@ local function Build(data: Data)
 		embeds = {
 			{
 				author = { name = "Atlas BSS", icon_url = data.Icon },
-				title = if data.Test then "Webhook Test" else "Status Update",
-				description = if data.Test then "This is a test notification." else "Atlas BSS is running.",
+				title = if data.Test then "通知测试" else "状态更新",
+				description = if data.Test then "这是一条测试通知。" else "Atlas BSS 正在运行。",
 				color = 0xE5A93B,
 				fields = fields,
 				timestamp = data.Timestamp,

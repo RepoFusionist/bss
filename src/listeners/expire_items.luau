@@ -60,13 +60,7 @@ Tasks.Add("items", function()
 			const remaining = data.End - now
 
 			if remaining <= 0 then
-				tokens_id_map[id] = nil
-				data.Bucket1[id] = nil
-
-				const bucket2 = data.Bucket2
-				if bucket2 then
-					bucket2[id] = nil
-				end
+				require("@s/features/token_priority").Clear(tokens_id_map, id)
 			else
 				nextwake = min(nextwake, remaining)
 			end

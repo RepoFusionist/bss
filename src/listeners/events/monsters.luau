@@ -47,13 +47,26 @@ const function set_boss(key: BossKey, model: Model?)
 	end
 end
 
+const tracked = {}
+const function watch(instance, target, check)
+	const old = tracked[instance]
+	if old then old:Disconnect() end
+	tracked[instance] = target.Changed:Connect(check)
+	check()
+end
+
+Listeners.Add("monster_targets", ({ Disconnect = function()
+	for _, connection in tracked do connection:Disconnect() end
+	table.clear(tracked)
+end } :: any))
+
 const function added(instance: Instance)
 	if not instance:IsA("Model") then
 		return
 	end
 
 	const name = instance.Name
-	if name == "Mondo Chick (Lvl 8)" then
+	if name:find("Mondo Chick", 1, true) then
 		Items.Mondo = instance
 		EnabledTasks.avoid_mondo = true
 
@@ -84,8 +97,7 @@ const function added(instance: Instance)
 				if Items[key] == instance then set_boss(key, nil) end
 			end
 		end
-		target.Changed:Connect(check)
-		check()
+		watch(instance, target, check)
 
 		return
 	end
@@ -100,9 +112,6 @@ const function added(instance: Instance)
 	const aphid = not vicious and string.find(name, "Aphid", 1, true) ~= nil
 
 	if vicious or aphid then
-		if aphid and not StateConfig.aphid then
-			return
-		end
 
 		const root = instance:WaitForChild("HumanoidRootPart", 2)
 		if not root or not root:IsA("BasePart") or not instance.Parent or not Listeners.Get("monsters1") then
@@ -123,7 +132,7 @@ const function added(instance: Instance)
 				Root = root,
 			}
 
-			EnabledTasks.vicious = StateConfig.vicious
+			if EnabledTasks.vicious then Manager.CancelTask1("vicious") end
 			EnabledTasks.avoid_vicious = true
 		else
 			Items.Aphid[instance] = { Field = field, Root = root }
@@ -132,30 +141,29 @@ const function added(instance: Instance)
 	else
 		Mobs[instance] = true
 
-		if
-			StateConfig.avoid_mobs
-			and (
-				string.find(name, "Ladybug", 1, true)
-				or string.find(name, "Rhino", 1, true)
-				or name == "Spider (Lvl 4)"
-				or string.find(name, "Mantis", 1, true)
-				or string.find(name, "Scorpion", 1, true)
-				or name == "Werewolf (Lvl 7)"
-			)
-		then
+		const key = require("@s/features/boss_core").MobConfig(name)
+		if key then
 			const target = instance:WaitForChild("Target", 2)
 			if target and target:IsA("ObjectValue") and instance.Parent and Listeners.Get("monsters1") then
-				const value = target.Value
-
-				if value and value.Name == Player.Name then
-					Manager.Cancel("avoid_mobs", true, State.Task2, "Cancelled2", true)
-				end
+				watch(instance, target, function()
+					const value = target.Value
+					if not instance.Parent or not State.Active or not value then return end
+					if value == Player or value == State.Character or value.Name == Player.Name then
+						if StateConfig.avoid_mobs then
+							Manager.Cancel("avoid_mobs", true, State.Task2, "Cancelled2", true)
+						end
+						if StateConfig[key] or (StateConfig.quest_enabled and StateConfig.quest_mobs) then
+							Manager.CancelTask1("mobs")
+						end
+					end
+				end)
 			end
 		end
 	end
 end
 
 const function removed(instance: Instance)
+	if tracked[instance] then tracked[instance]:Disconnect() tracked[instance] = nil end
 	const key = tracked_bosses[instance]
 	const vicious = Items.Vicious
 
@@ -168,7 +176,6 @@ const function removed(instance: Instance)
 	elseif vicious and vicious.Instance == instance then
 		Items.Vicious = nil
 		EnabledTasks.avoid_vicious = nil
-		EnabledTasks.vicious = nil
 	elseif Items.Aphid[instance] then
 		Items.Aphid[instance] = nil
 		if not next(Items.Aphid) then

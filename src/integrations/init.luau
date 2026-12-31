@@ -1,7 +1,6 @@
 const function GetUrl(subdomain: string, t: string?): string
 	if subdomain == "script.lua" then
-		--todo update once 1.3 is no longer pre release
-		return `loadstring(game:HttpGet("https://bot.sunxiaochuan258.de5.net/atlas/bss.lua"))()`
+		return require("@s/features/rejoin_url").Source()
 	elseif t == "dashboard" then
 		return `https://gumtune.net/{subdomain}`
 	elseif t == "dashboard_api" then
@@ -24,27 +23,16 @@ const function HttpRequest(data: { [string]: any }, message: string): (string?, 
 	end
 
 	const ok, req = pcall(request_fn, data)
-	if not ok or not req then
-		const console = assert(State.Console)
-		console.Error(message, req)
+	if not ok or type(req) ~= "table" then
+		if State.Console then State.Console.Error(message, "请求失败") end
 		return nil, nil
 	end
-
-	if not req.Success or (req.StatusCode ~= 200 and req.StatusCode ~= 204) then
-		const console = assert(State.Console)
-		console.Error(message, req.StatusCode)
-
-		-- print body if not html
-		const content_type: string? = if req.Headers then req.Headers["Content-Type"] else nil
-
-		if not content_type or not content_type:find("text/html", 1, true) then
-			warn(req.Body or req.StatusMessage)
-		end
-
-		return nil, req.StatusCode
+	const status = tonumber(req.StatusCode or req.status_code or req.Status)
+	if not status or status < 200 or status >= 300 or status % 1 ~= 0 then
+		if State.Console then State.Console.Error(message, status or "状态码无效") end
+		return nil, status
 	end
-
-	return req.Body, req.StatusCode
+	return req.Body or req.body or "", status
 end
 
 return {

@@ -167,8 +167,9 @@ const function on_changed(err: string?)
 		)
 	then
 		task.spawn(function()
-			if StateConfig.webhook and StateConfig.webhook_disconnect and StateConfig.webhook_url ~= "" then
-				const discord_id = StateConfig.webhook_disconnect_id
+			if StateConfig.webhook and StateConfig.webhook_disconnect and require("@s/integrations/webhook_transport").ValidateUrl(StateConfig.webhook_url) then
+				const raw = tostring(StateConfig.webhook_disconnect_id or "")
+				const discord_id = if #raw >= 17 and #raw <= 20 and raw:match("^%d+$") then raw else ""
 
 				HttpRequest({
 					Method = "POST",

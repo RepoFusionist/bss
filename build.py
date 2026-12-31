@@ -23,6 +23,11 @@ Source: https://github.com/RepoFusionist/bss''',1)
  assert not re.search(r"""require\s*\(?\s*["']@s/""",src), 'unresolved module'
  for item in ['memorymatch_rare_hunt','memorymatch_autoplay','mob_hunt_status','convert_coconut_use_at','bss_translate_online','自动翻牌','自动采集','boosters_first','timer_mob_beetle','planters_rewards_enabled','multi_field','hive_mutations','ant_challenge','snowbear','https://bot.sunxiaochuan258.de5.net/atlas/bss.lua']:
   assert item in src,item
+ for item in ['quest_feed_bees','quest_rj_bee_bl','quest_share_beans','quest_windshrine','quests_priority',
+              'planters_rewards_enabled','rbc_materials_open','boosters_dice_time','ignore_honey_tokens',
+              'priority_loot','webhook_graph_test','webhook_balloon_cleanup','atlas/_rejoin_url.txt',
+              '禁止使用皇家果冻的蜜蜂','采集优先类别','拾取掉落优先类别']:
+  assert item in src,item
  output=temp/'checked.lua'
  output.write_bytes(src.encode())
  run('luau-compile','--null',str(output))

@@ -10,7 +10,7 @@ return UI.Tab("Webhook 通知", "rbxassetid://10723426722", {
 	}, { Enabled = true }),
 
 	UI.Folder("Webhook 设置", {
-		UI.Label("支持气球、花蜜和已完成的任务。"),
+		UI.Label("选择定时通知中包含的统计和事件。"),
 		UI.Switch("发送气球花粉", "webhook_balloon", true),
 		UI.Switch("发送花蜜", "webhook_nectars", true),
 		UI.Switch("发送种植器", "webhook_planters", true),
@@ -26,7 +26,7 @@ return UI.Tab("Webhook 通知", "rbxassetid://10723426722", {
 	}, { Right = true, Enabled_D = true }),
 
 	UI.Folder("图表设置", {
-		UI.Switch("已启用", "webhook_graph", false),
+		UI.Switch("发送图表", "webhook_graph", false, { Tooltip = "接收图表需开启 WebSocket，测试按钮只验证通知地址" }),
 		UI.TextBox("Webhook 地址", "webhook_graph_url", "", { Local = true }),
 		UI.Button("发送测试（图表）", "webhook_graph_test"),
 	}),

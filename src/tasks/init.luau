@@ -104,6 +104,7 @@ const function run_fallback(): boolean
 end
 
 const function Farm(task_context: Types.Context?): boolean
+	if Context.Cancelled then return false end
 	table.clear(Context)
 
 	if task_context then

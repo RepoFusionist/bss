@@ -1,3 +1,13 @@
+const function matches_query(text: string, query: string): boolean
+	const normalized = string.lower(text)
+	for word in query:gmatch("%S+") do
+		if not normalized:find(word, 1, true) then
+			return false
+		end
+	end
+	return true
+end
+
 const Types = require("@s/types")
 const State = require("@s/state")
 
@@ -108,7 +118,7 @@ return function(ui: Types.UI): Search
 			local total = 0
 			local selected: { string }?
 			for _, item in items do
-				if not item.IsAvailable() or not item.SearchText:find(search_query, 1, true) then
+				if not item.IsAvailable() or not matches_query(item.SearchText, search_query) then
 					continue
 				end
 

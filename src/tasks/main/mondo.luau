@@ -33,9 +33,14 @@ const function due(mondo: Model): boolean
 	return DESPAWN_SECONDS - (os.clock() - seen_at) <= StateConfig.mondo_time * 60
 end
 
+const function requested(): boolean
+	return require("@s/features/quests").Wants("Mondo Chick")
+end
+
 Manager.Add("mondo", function(context)
+	if not StateConfig.mondo and not requested() then return true end
 	const mondo = Items.Mondo
-	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or not due(mondo) or deaths >= MAX_DEATHS then
+	if not mondo or not mondo.Parent or (State.Bees or 0) < MIN_BEES or (not due(mondo) and not requested()) or deaths >= MAX_DEATHS then
 		return true
 	end
 
@@ -52,7 +57,7 @@ Manager.Add("mondo", function(context)
 			return false
 		end
 
-		if Context.Cancelled or not State.Active or not StateConfig.autofarm or not StateConfig.mondo then return false end
+		if Context.Cancelled or not State.Active or not StateConfig.autofarm or (not StateConfig.mondo and not requested()) then return false end
 		Farm({ SkipConvert = true })
 		if Context.Cancelled then
 			return false
@@ -71,10 +76,12 @@ Manager.Add("mondo", function(context)
 end)
 
 const function refresh()
-	Manager.Cancel("mondo", StateConfig.mondo, State.Task1, "Cancelled", true)
+	Manager.Cancel("mondo", StateConfig.mondo or (Config.State.quest_enabled and Config.State.quest_mobs), State.Task1, "Cancelled", true)
 end
 
 refresh()
 Config.Subscribe("mondo", refresh)
 
+Config.Subscribe("quest_enabled", refresh)
+Config.Subscribe("quest_mobs", refresh)
 return nil

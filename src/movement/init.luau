@@ -13,6 +13,7 @@ const Remotes = require("@s/remotes")
 const Shops = require("@s/movement/shops")
 
 const Pathfind = require("@s/movement/pathfinding").Pathfind
+const TokenMovement = require("@s/movement/token")
 const Walk = require("@s/movement/walk")
 const LeadsInto = require("@s/features/keep_away_core").LeadsInto
 const Stopped = Walk.Stopped
@@ -180,10 +181,46 @@ const function FarmParticle<K, V>(
 	remove: boolean?,
 	collect: boolean?,
 	moving: boolean?,
-	cloud: boolean?
+	cloud: boolean?,
+	token: boolean?
 ): boolean
 	const root = State.Root
 	const humanoid = State.Humanoid
+
+	if token and type(id) == "number" and bucket then
+		const token_id = id :: number
+		const token_bucket = bucket :: Types.TokenBucket
+		const tracked = Items.TokensIdMap[token_id]
+		if not tracked then
+			token_bucket[token_id] = nil
+			return false
+		end
+		return TokenMovement.Farm(target :: Vector3, {
+			Position = function()
+				return root.Position
+			end,
+			Move = function(direction)
+				humanoid:Move(direction, false)
+			end,
+			Wait = function()
+				return RunService.PreRender:Wait()
+			end,
+			Clock = os.clock,
+			Cancelled = function()
+				if Context.AvoidMobs then
+					for mob, radius in Context.AvoidMobs do
+						if mob.Parent and LeadsInto(root.Position, target :: Vector3, mob.Position, radius) then return true end
+					end
+				end
+				return Context.Cancelled == true or Context.Cancelled2 == true
+			end,
+			Exists = function()
+				return token_bucket[token_id] ~= nil and Items.TokensIdMap[token_id] == tracked
+			end,
+			Token = tracked,
+			Jump = Walk.Jump,
+		})
+	end
 
 	const range_sq = range * range
 	const start = os.clock()

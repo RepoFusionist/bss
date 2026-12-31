@@ -4,7 +4,8 @@ export type TokenSpawnData = {
 	read ID: number,
 	read Pos: Vector3,
 	read Dur: number?,
-	read Icon: string,
+	read Icon: string?,
+	read SpawnTime: number?,
 	read Rainbow: boolean?,
 }
 
@@ -20,6 +21,11 @@ export type Token = {
 	read End: number,
 	read Bucket1: TokenBucket,
 	read Bucket2: TokenBucket?,
+	read Bucket3: TokenBucket?,
+	read Category: string,
+	read Honey: boolean,
+	RetryAfter: number?,
+	Attempts: number?,
 }
 export type TokenBucket = { [number]: Vector3? } | { [number]: BuffToken? }
 
@@ -29,6 +35,7 @@ export type PetalData = {
 }
 
 export type FieldBucket = {
+	read Categories: { [number]: Vector3? },
 	read Token: { [number]: Vector3? },
 	read TokenLink: { [number]: Vector3? },
 	read PriorityToken: { [number]: Vector3? },
@@ -50,6 +57,7 @@ export type TokensState = {
 
 const function create_field_bucket(): FieldBucket
 	return {
+		Categories = {},
 		Token = {},
 		TokenLink = {},
 		PriorityToken = {},

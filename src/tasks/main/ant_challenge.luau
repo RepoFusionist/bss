@@ -279,6 +279,7 @@ const function get_token(): Vector3?
 	end
 
 	for _, bucket in { field.Token, field.TreatToken, field.PriorityToken, field.TokenLink } do
+		if bucket == field.TreatToken and StateConfig.ignore_honey_tokens then continue end
 		for _, pos in bucket do
 			check(pos)
 		end
@@ -323,7 +324,12 @@ const function fight()
 	State.Humanoid:Move(Vector3.zero, false)
 end
 
+const function requested(): boolean
+	return require("@s/features/quests").Wants("Ant")
+end
+
 Manager.Add("ant_challenge", function(): boolean
+	if not StateConfig.ant and not requested() then return true end
 	if in_challenge() then
 		fight()
 		return false
@@ -362,11 +368,13 @@ const FlowersToggle = require("@s/listeners/events/flowers")
 const function refresh()
 	next_try = 0
 	FlowersToggle()
-	Manager.Cancel("ant_challenge", StateConfig.ant, State.Task1, "Cancelled", true)
+	Manager.Cancel("ant_challenge", StateConfig.ant or (Config.State.quest_enabled and Config.State.quest_ants), State.Task1, "Cancelled", true)
 end
 
 refresh()
 Config.OnChange("ant", refresh)
 Config.OnChange("ant_buy_pass", refresh)
 
+Config.Subscribe("quest_enabled", refresh)
+Config.Subscribe("quest_ants", refresh)
 return nil

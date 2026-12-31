@@ -5,7 +5,7 @@ const IsBeesmas = require("@s/remotes").IsBeesmas
 
 return UI.Tab("任务", "rbxassetid://10709781824", {
 	UI.Folder("任务", {
-		UI.Switch("自动完成任务", "quest_enabled", false),
+		UI.Switch("自动完成任务", "quest_enabled", false, { Tooltip = "自动接取已开启角色的任务。自动提交需在下方选择角色。" }),
 		UI.Dropdown("自动接取和提交任务", "quest_claim", {
 			"Bee Bear",
 			"Black Bear",
@@ -63,7 +63,7 @@ return UI.Tab("任务", "rbxassetid://10709781824", {
 
 		UI.Switch("收集复制代币", "quest_duped_tokens", false),
 		UI.Switch("向风之神殿捐赠", "quest_windshrine", false),
-		UI.Switch("完成记忆配对", "quest_memory_match", true),
+		UI.Switch("完成记忆配对", "quest_memory_match", true, { Tooltip = "按任务使用可用的配对机，可能消耗门票或蜂蜜" }),
 		UI.Switch("分享果冻豆", "quest_share_beans", false),
 		UI.Switch("制作物品", "quest_craft", false),
 		UI.Switch("使用物品", "quest_items", false),
@@ -114,7 +114,7 @@ return UI.Tab("任务", "rbxassetid://10709781824", {
 		UI.Switch("购买零食用于升级", "quest_treats", false),
 		UI.Switch("使用皇家果冻", "quest_rj", false),
 
-		UI.Dropdown("允许使用皇家果冻的蜜蜂", "quest_rj_bee_bl", {
+		UI.Dropdown("禁止使用皇家果冻的蜜蜂", "quest_rj_bee_bl", {
 			"BasicBee",
 			"BomberBee",
 			"BraveBee",

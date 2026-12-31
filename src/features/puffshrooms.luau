@@ -16,13 +16,18 @@ const RARITIES: { [string]: number? } = {
 --2 hours + 5 minutes
 const BLESSING_REFRESH = 2 * 3600 + 5 * 60
 
-const function is_quest_field(field: string): boolean
+const function is_quest_field(field: string, data: Types.Puffshroom?): boolean
 	if not (StateConfig.quest_enabled and StateConfig.quest_puffs) then
 		return false
 	end
 
 	for _, quest in StateQuests.Puffshrooms do
 		if not quest.Field or quest.Field == field then
+			if data then
+				if quest.Level and data.Level < quest.Level then continue end
+				const rank = if type(quest.Rarity) == "number" then quest.Rarity else RARITIES[quest.Rarity or ""] or 1
+				if data.Rarity < rank then continue end
+			end
 			return true
 		end
 	end
@@ -74,7 +79,10 @@ const function IsFieldAllowed(field: string): boolean
 end
 
 const function IsAllowed(data: Types.Puffshroom): boolean
-	return data.Level >= StateConfig.puffs_min_lvl
+	if is_quest_field(data.Field, data) and not StateConfig.puffs_fields_bl[data.Field] and FieldAvailable(data.Field) then
+		return get_time_left(data.TimeLabel.Text) >= StateConfig.puffs_min_time
+	end
+	return StateConfig.puffs_enabled and not already_maintained() and data.Level >= StateConfig.puffs_min_lvl
 		and data.Level <= StateConfig.puffs_max_lvl
 		and data.Rarity >= (RARITIES[StateConfig.puffs_min_rarity] or 1)
 		and get_time_left(data.TimeLabel.Text) >= StateConfig.puffs_min_time

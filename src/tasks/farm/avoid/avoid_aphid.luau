@@ -9,6 +9,7 @@ local current_aphid: Instance?
 local current_data: Types.AphidData?
 
 Manager.Add("avoid_aphid", function(context)
+	if not require("@s/core/config").State.aphid and not require("@s/features/quests").Wants("Aphid") then return true end
 	if current_aphid and current_data and (not current_aphid.Parent or current_data.Field ~= State.FieldName) then
 		current_aphid = nil
 		current_data = nil

@@ -98,6 +98,12 @@ local function warn(...)error(table.concat({...}," "))end
 config.OnChange=config.Subscribe
 field.ListBlue=function()return{}end;field.ListRed=field.ListBlue;field.ListWhite=field.ListBlue
 quests.State.List={}
+function quests.Wants(name)
+ if not cfg.quest_enabled then return false end
+ local combat=require("@s/features/boss_core")
+ if name=="Ant" then return cfg.quest_ants and combat.QuestAnt(quests.State.Priority) end
+ return cfg.quest_mobs and combat.QuestMob(name,quests.State.Priority)
+end
 creators["@s/core/stall"]=function()return {Blocked=function()return false end}end
 creators["@s/features/badges"]=function()return {Reset=function()end}end
 creators["@s/features/boosts"]=function()return {FarmField=function()return nil end}end
@@ -108,6 +114,7 @@ fight=fight.replace('context.IgnoreConvert','context.SkipConvert').replace('cont
 run('fights',fight.replace('-- insert modules',modules(list(keys.values())+['tasks/order','features/field_rotation','features/quest_fields','tasks/farm/avoid/weapons'],mock(instances)+mock_fight)+aliases(keys)))
 names=[k.relative_to(root/'src').as_posix()[:-5]for k in (root/'src').rglob('*.luau')]
 schema=[n for n in names if n.startswith(('ui_schema/','ui_modals/schema/','utils/constants/')) and not n.endswith('/init')]+['ui_schema','core/config','features/planter_rewards','utils/bear_priorities','utils/farm_priorities','utils/order','tasks/order','utils/sticker_names','utils/zhCN']
+schema.append('features/token_priority')
 modalids=re.findall(r'require\("@s/(ui_modals/schema/[^"]+)"',get('ui_modals').split('Schemas = {')[1])
 schema_env='''local _G={}
 local function dummy()return {}end
@@ -195,4 +202,20 @@ local plain=sticker("Alert");table.insert(cards,plain)
 assert(safe.DiscardChoice({Stickers={Book=cards}})==plain)
 print("Priorities:",#order.main,#order.farm,"old config, boss range, gates, boosts, rotating fields, sticker exclusions ok")
 ''')
+for suite, names in {
+ 'actions': ['features/quests','features/boss_core','features/boosters','features/toys',
+             'features/puffshrooms','features/materials','tasks/main/quests_priority',
+             'tasks/main/claim_quests','tasks/main/boosters','tasks/main/ant_challenge',
+             'tasks/main/vicious','tasks/main/planters','utils/zhCN'],
+ 'delivery': ['integrations/webhook','integrations/webhook_events','integrations/webhook_payload',
+              'integrations/webhook_transport','listeners/events/webhook','features/balloon_pollen',
+              'features/rejoin_url','utils/format','core/config','integrations',
+              'features/config/autoload','utils/autoload_store'],
+ 'collection': ['features/token_priority','movement/token','tasks/farm/tokens/prio_token',
+                'tasks/farm/tokens/token','tasks/farm/tokens/token_link','features/boss_core',
+                'listeners/events/monsters','listeners/hooks/tokens'],
+}.items():
+ case = fixture(suite)
+ setup, checks = case.split('-- insert modules')
+ run(suite,fixture('vector')+'\n'+setup+modules(names)+checks)
 if failures:raise SystemExit(str(failures))

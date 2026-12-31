@@ -6,8 +6,8 @@ const Context = State.Context
 
 export type Task = {
 	read Name: Types.TaskName,
-	read SkipConditions: { Types.TaskSkipCondition? }?,
-	read FN: (Types.Context, ...any) -> boolean | string,
+	SkipConditions: { Types.TaskSkipCondition? }?,
+	FN: (Types.Context, ...any) -> boolean | string,
 	Priority: number,
 }
 
@@ -53,6 +53,16 @@ const function Add(
 	const priority = farm_priority or assert(main_priorities[name])
 	const target_queue = if farm_priority then Fallback else Queue
 
+	assert(type(fn) == "function", "Invalid task")
+	if Priorities[name] then
+		for _, existing in target_queue do
+			if existing.Name == name then
+				existing.FN = fn
+				existing.SkipConditions = skip_conditions
+				return
+			end
+		end
+	end
 	Priorities[name] = priority
 
 	const entry = {

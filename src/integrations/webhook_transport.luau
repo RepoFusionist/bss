@@ -21,11 +21,11 @@ end
 
 local function Send(request_fn, url, body)
 	if not ValidateUrl(url) then
-		return false, "Enter a valid Discord webhook URL."
+		return false, "请输入有效的 Discord Webhook 地址。"
 	end
 
 	if type(request_fn) ~= "function" then
-		return false, "HTTP requests are unavailable."
+		return false, "当前环境不支持 HTTP 请求。"
 	end
 
 	local ok, response = pcall(request_fn, {
@@ -36,7 +36,7 @@ local function Send(request_fn, url, body)
 	})
 
 	if not ok or type(response) ~= "table" then
-		return false, "Webhook request failed."
+		return false, "通知请求失败。"
 	end
 
 	local raw_status = response.StatusCode
@@ -45,14 +45,14 @@ local function Send(request_fn, url, body)
 		status = tonumber(raw_status)
 	end
 	if not status or status ~= math.floor(status) or status < 100 or status > 599 then
-		return false, "Webhook returned an invalid response."
+		return false, "通知返回了无效响应。"
 	end
 
 	if status >= 200 and status < 300 then
 		return true, nil
 	end
 
-	return false, string.format("Discord returned HTTP %d.", status)
+	return false, string.format("Discord 返回 HTTP %d。", status)
 end
 
 return {

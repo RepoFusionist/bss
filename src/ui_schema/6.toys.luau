@@ -97,7 +97,7 @@ return UI.Tab("玩具", "rbxassetid://10747361919", {
 			}),
 			UI.Slider("采集所需最低田地增益", "boosters_min", 1, 5, 1),
 			UI.Slider("目标田地增益", "boosters_wanted", 1, 5, 1),
-			UI.Slider("剩余可摇骰子的最短时间", "boosters_dice_time", 0, 120, 90),
+			UI.Slider("增益剩余多少秒时可用骰子", "boosters_dice_time", 0, 120, 90),
 		}, { Enabled = true }),
 
 		UI.Folder("风之神殿", {

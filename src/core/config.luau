@@ -22,6 +22,7 @@ const PRIVATE_FIELDS: { [string]: boolean? } = {
 	private_server_link = true,
 	webhook_url = true,
 	webhook_graph_url = true,
+	rejoin_url = true,
 	dashboard_key = true,
 	stacker_discard = true,
 	discard_stickers = true,
@@ -55,6 +56,8 @@ const function values_equal(a: ConfigValue?, b: ConfigValue?): boolean
 end
 
 const function GetSliderValue(value: number, min: number, max: number, step: number?): number
+	if value ~= value then return min end
+	if step and (step <= 0 or step ~= step or step == math.huge) then step = nil end
 	const clamped = math.clamp(value, min, max)
 	const rounded = if step then math.floor(clamped / step + 0.5) * step else math.floor(clamped)
 	return math.clamp(rounded, min, max)
@@ -106,7 +109,7 @@ const function GenerateDefaults(schema: Types.Schema)
 
 				if default ~= nil then
 					assert(Defaults[id] == nil, `Duplicate ID: {id}`)
-					StateConfig[id] = default
+					StateConfig[id] = if type(default) == "table" then table.clone(default) else default
 					Defaults[id] = default
 				end
 			end
@@ -128,7 +131,13 @@ const function Export(include_private: boolean?): string
 	return HttpService:JSONEncode(config)
 end
 
+const function ValidName(name: string): boolean
+	return type(name) == "string" and name:find("%S") ~= nil and not name:match("^_")
+		and not name:find('[%c/\\:*?"<>|]') and not name:match("[%.%s]$") and not name:lower():match("%.json$")
+end
+
 const function WriteConfig(name: string, contents: string?): (boolean, string?)
+	if not ValidName(name) then return false, "配置名称无效" end
 	const ok, err = pcall(function()
 		-- stylua: ignore
 		if not isfolder("atlas") then makefolder("atlas") end
@@ -220,7 +229,7 @@ const function Set(id: string, value: ConfigValue, silent: boolean?): boolean
 		if update then update(value) end
 		-- stylua: ignore end
 
-		for _, listener in events_map.Listeners do
+		for _, listener in table.clone(events_map.Listeners) do
 			listener(value)
 		end
 	end
@@ -260,7 +269,7 @@ const function BindUpdate(instance: Instance, id: string, update: (ConfigValue) 
 	events.Update = update
 
 	instance.Destroying:Once(function()
-		events.Update = nil
+		if events.Update == update then events.Update = nil end
 	end)
 end
 
@@ -301,6 +310,7 @@ return {
 	GetSliderValue = GetSliderValue,
 	SaveConfig = SaveConfig,
 	WriteConfig = WriteConfig,
+	ValidName = ValidName,
 	Export = Export,
 	IsLocal = IsPrivate,
 

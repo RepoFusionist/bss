@@ -33,7 +33,7 @@ const function toy_failed(name: string)
 	const longest = if name:find("Field Booster", 1, true) then 240 else 1800
 	const wait = math.min(60 * 2 ^ (times - 1), longest)
 	retry_at[name] = os.clock() + wait
-	assert(State.Console).Warn(`Could not use {name}, next try in {wait} seconds`)
+	if State.Console then State.Console.Warn(`无法使用 {name}，{wait} 秒后重试`) end
 end
 
 --a boost is wasted while a full bag is converted, so press a booster right after converting
@@ -100,6 +100,8 @@ const toy_configs: { [string]: string } = {
 	--["Sticker Stack"] = "stacker",
 	--["Dapper Shop"] = "dapper",
 }
+
+for name in toy_configs do Toys.Routed[name] = true end
 
 const wealth_config = {
 	["Wealth Clock"] = toy_configs["Wealth Clock"],

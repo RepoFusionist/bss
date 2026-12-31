@@ -26,7 +26,7 @@ const function on_event(text: string, ...: unknown): ...unknown
 		end)
 	end
 
-	return original(text, ...)
+	return original(if require("@s/core/config").State.anonymous and type(text) == "string" then require("@s/features/anonymous").Hide(text) else text, ...)
 end
 
 if func then

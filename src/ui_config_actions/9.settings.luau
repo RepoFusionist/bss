@@ -1,7 +1,14 @@
 const OnChange = require("@s/core/config").OnChange
+const RejoinUrl = require("@s/features/rejoin_url")
 const Hooks = require("@s/listeners/state").List
 const Config = require("@s/core/config")
 const State = require("@s/state")
+Config.Set("rejoin_url", RejoinUrl.GetUrl(), true)
+OnChange("rejoin_url", function(value)
+	const ok = RejoinUrl.SetUrl(tostring(value))
+	Config.Set("rejoin_url", RejoinUrl.GetUrl(), true)
+	if not ok and State.Notify then State.Notify("自动重新加入", "请使用 HTTPS 地址，并检查文件写入权限。", { Type = "error" }) end
+end)
 const Listeners = require("@s/core/listeners")
 const Utils = require("@s/library/utils")
 

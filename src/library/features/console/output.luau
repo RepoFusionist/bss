@@ -149,7 +149,9 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 
 	const function print(message_type: string, color: Color3, ...: unknown)
 		const timestamp = `[{os.date("%X")}] [{message_type}] `
-		const lines = format_values(...):split("\n")
+		const text = format_values(...)
+		require("@s/integrations/webhook_events").Record("console", "[" .. message_type .. "] " .. text)
+		const lines = text:split("\n")
 		lines[1] = timestamp .. lines[1]
 		append_lines(lines, color)
 	end
@@ -166,6 +168,7 @@ return function(box: ScrollingFrame, layout: UIListLayout)
 		for index = 1, count do
 			const value = select(index, ...)
 			const serialized = tostring(if type(value) == "table" then Serializer.Serialize(value) else value)
+			require("@s/integrations/webhook_events").Record("console", "[表格] " .. serialized)
 			const chunk = serialized:split("\n")
 			chunk[1] = timestamp .. chunk[1]
 

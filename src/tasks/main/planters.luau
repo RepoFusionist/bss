@@ -70,7 +70,7 @@ Manager.Add("planters", function()
 	end
 
 	local protected = {}
-	if StateConfig.planters_enabled and StateConfig.planters_rewards_enabled then
+	if StateConfig.planters_rewards_enabled then
 		local busy, held = require("@s/features/planters/rewards")(StateConfig, GetPlanters(), function(p) return QuestPlanters.IsForQuests(p, quests) end)
 		if busy then return false end
 		protected = held
@@ -108,10 +108,11 @@ const function refresh()
 		or method == "Manual" and StateConfig.planters_manual_farm_field
 
 	const t1 = State.Task1
-	Manager.Cancel("planters", enabled or StateConfig.quest_planters, t1, "Cancelled", true)
+	Manager.Cancel("planters", enabled or StateConfig.planters_rewards_enabled or (StateConfig.quest_enabled and StateConfig.quest_planters), t1, "Cancelled", true)
 	Manager.Cancel("planter_field", enabled and farm_field, t1, "Cancelled", true)
 end
 
+Config.Subscribe("quest_enabled", refresh)
 Config.OnChange("quest_planters", refresh)
 Config.OnChange("quest_allowed_planters", refresh)
 
@@ -124,6 +125,8 @@ for id in Config.Defaults do
 		or id:find("planters_nectar_")
 	then
 		Config.OnChange(id, refresh)
+	elseif id:find("planters_rewards_") then
+		Config.Subscribe(id, refresh)
 	end
 end
 

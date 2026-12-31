@@ -1,4 +1,4 @@
--- Atlas #46 (amer6767, 7c17265d), boss subset for the Chinese build.
+-- Atlas #46 (amer6767, 7c17265d), combined with dedicated encounter tasks.
 const Types = require("@s/types")
 const Manager = require("@s/core/manager")
 const Config = require("@s/core/config")
@@ -39,6 +39,11 @@ const function root(model: Model?): BasePart?
 	end
 	const part = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	return if part and part:IsA("BasePart") then part else nil
+end
+
+const function mob_name(model: Model): string
+	const kind = model:FindFirstChild("MonsterType")
+	return if kind and kind:IsA("StringValue") and kind.Value ~= "" then kind.Value else model.Name
 end
 
 const function move(target: Vector3, name: string, range: number): boolean
@@ -122,6 +127,45 @@ Manager.Add("combat", function(context)
 			if context.Cancelled or State.Humanoid.Health <= 0 then return false end
 		end
 	end
+	const position = State.Root.Position
+	for model in Items.Mob or {} do
+		if not model:IsA("Model") or not alive(model) then
+			continue
+		end
+		const target = model:FindFirstChild("Target")
+		if not target or not target:IsA("ObjectValue") or not target.Value then continue end
+		if target.Value ~= State.Character and target.Value ~= require("@s/services").LocalPlayer then continue end
+		const name = mob_name(model)
+		const key = Combat.MobConfig(name)
+		if not key or not (Config.Values[key] or Combat.QuestMob(name, quests)) then
+			continue
+		end
+		const part = root(model)
+		if not part then
+			continue
+		end
+		const field = Field.Find(part.Position)
+		if field ~= State.FieldName and (position - part.Position).Magnitude > 100 then
+			continue
+		end
+		if fight(name, model, context, field) then
+			return false
+		end
+	end
+	if Config.State.aphid or (Config.State.quest_mobs and Combat.QuestMob("Aphid", quests)) then
+		for model, aphid in Items.Aphid or {} do
+			if
+				model:IsA("Model")
+				and alive(model)
+				and (aphid.Field == State.FieldName or (position - aphid.Root.Position).Magnitude < 100)
+			then
+				if fight("Aphid", model, context, aphid.Field) then
+					return false
+				end
+			end
+		end
+	end
+	if context.Cancelled then return false end
 	const now = os.clock()
 	if waitingFor then
 		for _, boss in Combat.Bosses do
@@ -156,15 +200,17 @@ Manager.Add("combat", function(context)
 	return true
 end, { "Passive" })
 
+const extra = { "aphid", "ladybug", "beetle", "mantis", "spider", "scorpion", "werewolf" }
 const function refresh()
 	table.clear(attempts)
 	waitingFor = nil
 	nextCheck = 0
-	const enabled = Config.State.king_beetle
+	local enabled = Config.State.king_beetle
 		or Config.State.tunnel_bear
 		or Config.State.crab
 		or Config.State.snail
 		or (Config.State.quest_enabled and Config.State.quest_mobs)
+	for _, key in extra do enabled = enabled or Config.Values[key] end
 	Manager.Cancel("combat", enabled, State.Task1, "Cancelled", true)
 end
 
@@ -172,6 +218,7 @@ refresh()
 for _, boss in Combat.Bosses do
 	Config.Subscribe(boss.Config, refresh)
 end
+for _, key in extra do Config.Subscribe(key, refresh) end
 Config.Subscribe("quest_enabled", refresh)
 Config.Subscribe("quest_mobs", refresh)
 return nil

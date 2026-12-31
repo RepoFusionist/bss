@@ -165,7 +165,7 @@ const function loot_left(origin: Vector3, range: number): boolean
 	const buckets = {}
 	for _, field in Items.Field :: any do
 		table.insert(buckets, field.ItemToken)
-		table.insert(buckets, field.TreatToken)
+		if not StateConfig.ignore_honey_tokens then table.insert(buckets, field.TreatToken) end
 	end
 	return Core.LootLeft(buckets, function(id)
 		const token = Items.TokensIdMap[id]

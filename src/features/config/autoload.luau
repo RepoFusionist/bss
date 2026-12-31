@@ -20,24 +20,21 @@ type AutoloadMap = { [string]: { string }? }
 local autoload_map: AutoloadMap = {}
 local load_error: string?
 
-if isfile(AUTOLOAD_PATH) then
-	const read_ok, raw = pcall(readfile, AUTOLOAD_PATH)
-	const ok, map = pcall(HttpService.JSONDecode, HttpService, raw)
+const Store = require("@s/utils/autoload_store")
+const function read_map()
+	return Store.Read(isfile, readfile, function(raw)
+		return HttpService:JSONDecode(raw)
+	end, AUTOLOAD_PATH)
+end
 
-	if ok and type(map) == "table" then
-		for key, entry in map do
-			if type(key) == "string" and key ~= "" and type(entry) == "table" then
-				const config, username = entry[1], entry[2]
-				if type(config) == "string" and config ~= "" and type(username) == "string" and username ~= "" then
-					autoload_map[key] = { config, username }
-				end
-			end
-		end
-	else
-		load_error = "Autoload profiles could not be read"
-		if read_ok and pcall(writefile, BACKUP_PATH, raw) then
-			load_error = `Autoload profiles are corrupted, copy saved to {BACKUP_PATH}`
-		end
+const initial, reason = read_map()
+if initial then
+	autoload_map = initial
+else
+	load_error = reason
+	const ok, raw = pcall(readfile, AUTOLOAD_PATH)
+	if ok and type(raw) == "string" and pcall(writefile, BACKUP_PATH, raw) then
+		load_error = `自动加载文件已损坏，备份保存在 {BACKUP_PATH}`
 	end
 end
 
@@ -76,6 +73,7 @@ const function GetMap(): { string }
 	for _, data in autoload_map do
 		table.insert(t, data[2])
 	end
+	table.sort(t)
 	return t
 end
 
@@ -88,9 +86,12 @@ const function save_autoload(map: AutoloadMap): (boolean, string?)
 end
 
 const function set_autoload_entry(index: string, entry: { string }?): (boolean, string?)
-	const map = table.clone(autoload_map)
-	map[index] = entry
-	return save_autoload(map)
+	-- Read before each edit so a second account's changes survive this save.
+	const ok, err, updated = Store.Update(read_map, save_autoload_file, function(map)
+		map[index] = entry
+	end)
+	if updated then autoload_map = updated end
+	return ok, err
 end
 
 const function Add(username: string): (boolean, string?)
@@ -190,7 +191,10 @@ const function LoadPlayerConfig(load_config: (string) -> (boolean, string?)): st
 		load_error = load_error or `Failed to load autoload config "{config}": {err}`
 		const ok2, err2 = load_config(DEFAULT)
 
-		if not ok2 then
+		if ok2 then
+			State.SelectedConfig = DEFAULT
+			State.SelectedProfile.Autoload = DEFAULT
+		else
 			warn(`Failed to load default config: {err2}`)
 		end
 	end
@@ -203,7 +207,9 @@ const function LoadPlayerConfig(load_config: (string) -> (boolean, string?)): st
 end
 
 const function Redirect(name: string, replacement: string): (boolean, string?)
-	const old_map = autoload_map
+	if not Config.ValidName(name) or not Config.ValidName(replacement) then return false, "配置名称无效" end
+	const old_map, problem = read_map()
+	if not old_map then return false, problem end
 	local updated: AutoloadMap?
 
 	for index, entry in old_map do

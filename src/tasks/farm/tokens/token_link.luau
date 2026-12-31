@@ -7,6 +7,8 @@ const Hit = require("@s/tasks/farm/utils/hit")
 
 const Items = require("@s/listeners/state").Items
 const Bucket = Items.Field
+const Priority = require("@s/features/token_priority")
+const Settings = require("@s/core/config").State
 const TokensIdMap = Items.TokensIdMap
 
 Manager.Add("token_link", function(context)
@@ -45,7 +47,7 @@ Manager.Add("token_link", function(context)
 		end
 
 		const token = TokensIdMap[i]
-		if token and token.End - now - 0.5 < math.sqrt(distance) / speed then
+		if not Priority.Available(Settings, token, distance, speed, now) then
 			continue
 		end
 
@@ -54,7 +56,7 @@ Manager.Add("token_link", function(context)
 		nearestd = distance
 	end
 
-	return if nearest and id then FarmParticle(nearest, 4, bucket, id, true) else true
+	return if nearest and id then FarmParticle(nearest, 4, bucket, id, true, nil, nil, nil, true) else true
 end, { "IgnoreTokenLink" })
 
 Manager.EnabledTasks.token_link = true

@@ -125,7 +125,7 @@ const function connect()
 					type = "ack",
 				}))
 			end
-		elseif char == "g" then
+		elseif char == "g" and StateConfig.webhook_graph and require("@s/integrations/webhook_transport").ValidateUrl(StateConfig.webhook_graph_url) then
 			const json = HttpService:JSONEncode({
 				username = "Atlas BSS",
 				avatar_url = GetUrl("icon.png"),
@@ -168,7 +168,10 @@ const function connect()
 			return
 		end
 
-		console.Warn("Connection to websocket closed")
+		console.Warn("WebSocket 连接已断开")
+		if StateConfig.webhook and StateConfig.webhook_disconnect then
+			require("@s/integrations/webhook").Disconnect()
+		end
 		clear_follow()
 
 		Tasks.Add("websocket", function()

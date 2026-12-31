@@ -244,6 +244,25 @@ return {
 	--StatReqs = debug.getupvalue(require(ReplicatedStorage.StatReqs).Get, 1) :: Types.StatReqs,
 
 	LevelBonds = require(ReplicatedStorage.BeeStats).LevelBondReqs :: { number },
+	GetStickerTypeByID = require(ReplicatedStorage.Stickers.StickerTypes).GetByID,
+	GetBeequipType = function(name)
+		const folder = ReplicatedStorage:FindFirstChild("Beequips")
+		const module = folder and folder:FindFirstChild("BeequipTypes")
+		return if module then require(module).Get(name) else nil
+	end,
+	GetEggType = require(ReplicatedStorage.EggTypes).Get,
+	BlenderRecipe = require(ReplicatedStorage.BlenderRecipes).Get,
+	HiveNear = function(player, radius)
+		const module = ReplicatedStorage:FindFirstChild("HiveReach")
+		if module then return require(module).IsNear(player, radius) end
+		const part = player.Character and player.Character.PrimaryPart
+		const spawn = player.SpawnPos.Value
+		return part ~= nil and spawn ~= nil and (part.Position - spawn.Position).Magnitude <= radius
+	end,
+	GetAutoJellyTools = function()
+		const module = ReplicatedStorage:FindFirstChild("AutoJellyTools")
+		return if module then require(module) else nil
+	end,
 	EggTypes = debug.getupvalue(require(ReplicatedStorage.EggTypes).Get, 1) :: Types.EggTypes,
 
 	--for quests

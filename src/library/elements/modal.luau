@@ -83,7 +83,8 @@ return function(parent: ScreenGui, main_window: GuiObject?, title: string, min_s
 	end
 
 	const y = if main_window then main_window.AbsolutePosition.Y + GuiService:GetGuiInset().Y else GAP
-	main.Position = UDim2.fromOffset(x, y)
+	const height = window.GetExpandedSize().Y
+	main.Position = UDim2.fromOffset(math.clamp(x, 0, math.max(0, viewport.X - width)), math.clamp(y, 0, math.max(0, viewport.Y - height)))
 	main.Parent = parent
 
 	const close_btn = CreateBarButton(window.Bar, "Close", UDim2.new(1, -90, 0, 3.5))
